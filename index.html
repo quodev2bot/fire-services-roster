@@ -552,7 +552,7 @@
                 throw new Error('This staff account has been deactivated. Contact the station administrator.');
               }
               state.currentUserId = user.uid;
-              this.isAdminUser = profile.data().role === 'admin' && user.uid === ADMIN_UID;
+              this.isAdminUser = profile.data().role === 'admin';
               state.activeTab = this.isAdminUser ? 'admin' : 'calendar';
               this.attachRealtime();
               render();
@@ -643,7 +643,7 @@
             const credential = await secondaryAuth.createUserWithEmailAndPassword(this.employeeEmail(profile.empId), password);
             createdUser = credential.user;
             const uid = createdUser.uid;
-            await this.db.collection('profiles').doc(uid).set({ ...profile, id: uid, role: 'operator', active: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            await this.db.collection('profiles').doc(uid).set({ ...profile, id: uid, role: profile.role === 'admin' ? 'admin' : 'operator', active: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
             return uid;
           } catch (err) {
             if (createdUser) await createdUser.delete().catch(()=>{});
@@ -2013,7 +2013,6 @@
         // Account Management (Admin)
         openAccountModal(uid = null) {
           if (!isAdmin()) return;
-          if (uid === ADMIN_UID) { showToast('The administrator account cannot be edited from Staff Accounts.', 'info'); return; }
           const u = uid ? getUser(uid) : null;
           document.getElementById('acc-modal-title').textContent = u ? 'Edit Staff Account' : 'Create New Staff Account';
           document.getElementById('acc-id').value = u ? u.id : 'NEW';
@@ -2027,8 +2026,11 @@
           passInput.disabled = !!u;
           passInput.placeholder = u ? 'Password is managed by the account holder' : 'At least 6 characters';
           document.getElementById('acc-rest').value = u ? u.restDay : 0;
-          document.getElementById('acc-role').value = 'operator';
-          document.getElementById('acc-role').disabled = true;
+          const roleSelect = document.getElementById('acc-role');
+          roleSelect.innerHTML = '<option value="operator">Staff</option><option value="admin">Administrator</option>';
+          roleSelect.value = u ? (u.role || 'operator') : 'operator';
+          // Protect the original Firebase administrator from accidental self-demotion.
+          roleSelect.disabled = !!(u && u.id === ADMIN_UID);
           const shSel = document.getElementById('acc-shift');
           shSel.innerHTML = state.shifts.map(s => `<option value="${s.id}" ${u && u.shiftId === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
           document.getElementById('acc-shift-wrap').classList.toggle('hidden', !hasMultipleShifts());
@@ -2043,18 +2045,19 @@
           const password = document.getElementById('acc-pass').value;
           const restDay = Number(document.getElementById('acc-rest').value);
           const shiftId = document.getElementById('acc-shift').value || state.shifts[0]?.id || 'sh1';
+          const selectedRole = id === ADMIN_UID ? 'admin' : (document.getElementById('acc-role').value === 'admin' ? 'admin' : 'operator');
           if (!name || !empId) return;
           try {
             if (id === 'NEW') {
               if (state.users.some(x => x.empId.toLowerCase() === empId.toLowerCase())) { showToast('Employee ID already exists!', 'error'); return; }
               if (password.length < 6) { showToast('Firebase passwords must contain at least 6 characters.', 'error'); return; }
-              const profile = { empId, name, role: 'operator', shiftId, restDay };
+              const profile = { empId, name, role: selectedRole, shiftId, restDay };
               await AppStorage.createStaffAccount(profile, password);
               addAudit('Created Account', `${name} (${empId})`);
               showToast(`Account created for ${name}`);
             } else {
               const u = getUser(id);
-              const profile = { empId: u.empId, name, role: 'operator', shiftId, restDay };
+              const profile = { empId: u.empId, name, role: selectedRole, shiftId, restDay };
               await AppStorage.updateProfile(id, profile);
               addAudit('Updated Account', `${name} (${empId})`);
               showToast(`Updated ${name}`);
