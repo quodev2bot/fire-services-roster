@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fire Services — Leave &amp; Roster Management System</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js & Lucide Icons via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Scrollbars */
+    .custom-scroll::-webkit-scrollbar { height: 7px; width: 7px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark .custom-scroll::-webkit-scrollbar-thumb { background: #475569; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Sticky left column for Roster Matrix */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.16);
+    }
+    .sticky-corner {
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 30;
+      box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.18);
+    }
+
+    /* Fire Services Login Animations */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1) translateY(0); opacity: 0.95; }
+      50%      { transform: scale(1.06) translateY(-2px); opacity: 1; }
+    }
+    @keyframes beaconGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(220, 38, 38, 0.35), 0 0 42px rgba(234, 88, 12, 0.2); }
+      50%      { box-shadow: 0 0 28px rgba(220, 38, 38, 0.65), 0 0 64px rgba(234, 88, 12, 0.38); }
+    }
+    @keyframes toastIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    .anim-spin-slow  { animation: spinSlow 22s linear infinite; transform-origin: 60px 60px; }
+    .anim-flame      { animation: flamePulse 2.4s ease-in-out infinite; transform-origin: 60px 64px; }
+    .anim-beacon     { animation: beaconGlow 2.8s ease-in-out infinite; }
+    .toast-anim      { animation: toastIn 0.22s ease-out forwards; }
+
+    .pb-safe-nav {
+      padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen antialiased transition-colors duration-200">
+
+  <!-- =================================================================== -->
+  <!-- 1. DEDICATED ANIMATED FIRE SERVICES LOGIN GATE                      -->
+  <!-- =================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-red-950 p-4 overflow-y-auto">
+    <!-- Subtle ambient emergency glow -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-red-600/20 blur-3xl"></div>
+      <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl"></div>
+    </div>
+
+    <div class="relative w-full max-w-md my-auto">
+      <div class="bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl p-6 sm:p-8 text-white">
+        <!-- Animated Fire Services Maltese Cross & Flame Crest -->
+        <div class="flex flex-col items-center text-center mb-6">
+          <div class="w-24 h-24 rounded-full bg-gradient-to-b from-red-600/20 to-amber-500/10 border border-red-500/40 flex items-center justify-center mb-4 anim-beacon">
+            <svg viewBox="0 0 120 120" class="w-20 h-20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Fire Services Emblem">
+              <!-- Rotating Outer Dashed Ring -->
+              <circle cx="60" cy="60" r="54" stroke="url(#ringGrad)" stroke-width="2.5" stroke-dasharray="10 6" class="anim-spin-slow" />
+              <!-- Inner Shield Ring -->
+              <circle cx="60" cy="60" r="44" fill="#1e293b" stroke="#dc2626" stroke-width="2.5" />
+              <!-- Maltese Cross Arms -->
+              <path d="M60 22 L70 36 L60 44 L50 36 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1"/>
+              <path d="M60 98 L70 84 L60 76 L50 84 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1"/>
+              <path d="M22 60 L36 50 L44 60 L36 70 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1"/>
+              <path d="M98 60 L84 50 L76 60 L84 70 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1"/>
+              <!-- Center Emblem Circle -->
+              <circle cx="60" cy="60" r="18" fill="#0f172a" stroke="#f59e0b" stroke-width="2" />
+              <!-- Animated Pulsing Flame -->
+              <g class="anim-flame">
+                <path d="M60 46 C64 52 69 56 69 62 C69 67.5 65 71 60 71 C55 71 51 67.5 51 62 C51 57.5 54 54.5 56 52 C56 55 58 56 59 54 C59 51 59.5 48.5 60 46 Z" fill="url(#flameGrad)" />
+                <path d="M60 56 C62.5 59 64.5 61 64.5 64 C64.5 66.5 62.5 68.5 60 68.5 C57.5 68.5 55.5 66.5 55.5 64 C55.5 61.5 57.5 59.5 60 56 Z" fill="#fef08a" />
+              </g>
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ef4444" />
+                  <stop offset="0.5" stop-color="#f59e0b" />
+                  <stop offset="1" stop-color="#ef4444" />
+                </linearGradient>
+                <linearGradient id="flameGrad" x1="60" y1="46" x2="60" y2="71" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fbbf24" />
+                  <stop offset="0.55" stop-color="#f97316" />
+                  <stop offset="1" stop-color="#dc2626" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-bold uppercase tracking-widest mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+            Fire &amp; Rescue Operations
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">Fire Services</h1>
+          <p class="text-xs text-slate-400 mt-0.5">Leave &amp; Roster Management System</p>
+        </div>
+
+        <!-- Login Form -->
+        <form onsubmit="App.handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-id" class="block text-xs font-semibold text-slate-300 mb-1.5">Employee ID / Username</label>
+            <div class="relative">
+              <i data-lucide="user-check" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="login-id" type="text" required autocomplete="username" placeholder="e.g. admin or FS-101" class="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 min-h-[46px]" />
+            </div>
+          </div>
+
+          <div>
+            <label for="login-pass" class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Enter your password" class="w-full pl-10 pr-10 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 min-h-[46px]" />
+              <button type="button" onclick="App.togglePassVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                <i id="login-eye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-err" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-200 font-medium"></div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white text-sm font-bold shadow-lg shadow-red-900/40 transition flex items-center justify-center gap-2 min-h-[48px]">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            Sign In to Roster Portal
+          </button>
+        </form>
+
+        <!-- Collapsible Demo Credentials Drawer -->
+        <div class="mt-5 pt-4 border-t border-slate-800">
+          <button type="button" onclick="App.toggleDemoDrawer()" class="w-full flex items-center justify-between text-xs font-semibold text-slate-400 hover:text-slate-200 transition py-1">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+              Demo Login Credentials
+            </span>
+            <i id="demo-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+          </button>
+          <div id="demo-drawer" class="hidden mt-3 space-y-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-amber-300">Station Admin</div>
+                <div class="text-slate-400 text-[11px]">ID: <code class="text-white">admin</code> &bull; Pass: <code class="text-white">fire@2026</code></div>
+              </div>
+              <button type="button" onclick="App.fillDemoLogin('admin','fire@2026')" class="px-2.5 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-[11px] font-bold">Fill</button>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sky-300">Fire Staff (16 Accounts)</div>
+                <div class="text-slate-400 text-[11px]">ID: <code class="text-white">FS-101</code> to <code class="text-white">FS-116</code> &bull; Pass: <code class="text-white">1234</code></div>
+              </div>
+              <button type="button" onclick="App.fillDemoLogin('FS-101','1234')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold">Fill</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 2. MAIN APPLICATION SHELL (Visible after Login)                     -->
+  <!-- =================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen w-full flex">
+
+    <!-- DESKTOP SIDEBAR -->
+    <aside class="hidden md:flex md:flex-col md:w-64 bg-slate-900 text-slate-100 border-r border-slate-800 sticky top-0 h-screen shrink-0 z-30">
+      <!-- Brand -->
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-800">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 text-white flex items-center justify-center shadow-md shrink-0">
+          <i data-lucide="flame" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-black tracking-tight text-white leading-tight truncate">Fire Services</div>
+          <div class="text-[10px] text-slate-400 font-medium truncate">Leave &amp; Roster Portal</div>
+        </div>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="flex-1 p-3.5 space-y-1.5 overflow-y-auto">
+        <button data-nav="calendar" onclick="App.setTab('calendar')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition min-h-[44px]">
+          <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+          <span>Roster Calendar</span>
+        </button>
+        <button data-nav="myleaves" onclick="App.setTab('myleaves')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition min-h-[44px]">
+          <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+          <span>Mark Leave &amp; History</span>
+        </button>
+        <button data-nav="tracker" onclick="App.setTab('tracker')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition min-h-[44px]">
+          <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
+          <span>Leave Tracker</span>
+        </button>
+        <button id="sidebar-admin-btn" data-nav="admin" onclick="App.setTab('admin')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition min-h-[44px]">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+          <span>Admin Dashboard</span>
+          <span id="sidebar-alert-dot" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold">0</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3.5 border-t border-slate-800 space-y-2.5">
+        <button onclick="App.goToMarkLeave()" class="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition min-h-[44px]">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Mark New Leave
+        </button>
+        <button onclick="App.logout()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center justify-center gap-2 transition min-h-[40px]">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- TOP BAR -->
+      <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 h-16 px-3.5 sm:px-6 flex items-center justify-between gap-2">
+        <!-- Mobile Brand -->
+        <div class="flex items-center gap-2.5 md:hidden min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-slate-900 dark:text-white leading-tight truncate">Fire Services</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Leave &amp; Roster</div>
+          </div>
+        </div>
+
+        <!-- Desktop Title -->
+        <div class="hidden md:block min-w-0">
+          <h1 id="hdr-title" class="text-base font-extrabold text-slate-900 dark:text-white truncate">Roster Calendar</h1>
+          <p id="hdr-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Live leave &amp; weekly rest schedule</p>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Admin Overlap Notification Bell -->
+          <button id="hdr-bell-btn" onclick="App.openNotificationsModal()" title="Overlap Alerts" class="hidden relative p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition min-h-[44px] min-w-[44px] flex items-center justify-center">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="hdr-bell-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button onclick="App.toggleTheme()" title="Toggle Light/Dark Mode" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition min-h-[44px] min-w-[44px] flex items-center justify-center">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Logged-in User Pill -->
+          <div class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 max-w-[165px] sm:max-w-xs min-h-[44px]">
+            <div id="hdr-avatar" class="w-7 h-7 rounded-lg bg-red-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">SA</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1">
+                <span id="hdr-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Station Admin</span>
+                <span id="hdr-role" class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300 shrink-0">Admin</span>
+              </div>
+              <div id="hdr-empid" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">admin</div>
+            </div>
+          </div>
+
+          <!-- Mobile Logout Button -->
+          <button onclick="App.logout()" title="Sign Out" class="md:hidden p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 transition min-h-[44px] min-w-[44px] flex items-center justify-center">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- DYNAMIC MAIN CONTENT -->
+      <main id="main-content" class="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 py-5 pb-safe-nav md:pb-8"></main>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 3. MOBILE BOTTOM NAVIGATION (<768px)                                -->
+  <!-- =================================================================== -->
+  <nav id="mobile-nav" class="hidden md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)]">
+    <div id="mobile-nav-grid" class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button data-mnav="calendar" onclick="App.setTab('calendar')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[48px] transition">
+        <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Roster</span>
+      </button>
+      <button data-mnav="myleaves" onclick="App.setTab('myleaves')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[48px] transition">
+        <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Mark Leave</span>
+      </button>
+      <button data-mnav="tracker" onclick="App.setTab('tracker')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[48px] transition">
+        <i data-lucide="trophy" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Tracker</span>
+      </button>
+      <button id="mobile-admin-btn" data-mnav="admin" onclick="App.setTab('admin')" class="mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[48px] transition">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Admin</span>
+        <span id="mobile-alert-dot" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-red-600"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =================================================================== -->
+  <!-- 4. MODALS (Day Detail, Edit Leave, Edit Account, Alerts, Confirm)   -->
+  <!-- =================================================================== -->
+
+  <!-- Day Detail Modal -->
+  <div id="modal-detail" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="detail-title" class="text-base font-extrabold text-slate-900 dark:text-white">Day Details</h2>
+          <p id="detail-subtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button onclick="App.closeModal('modal-detail')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-body" class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Admin Overlap Notifications Modal -->
+  <div id="modal-notifications" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Admin Overlap Alerts</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Leaves marked despite colleague overlap</p>
+          </div>
+        </div>
+        <button onclick="App.closeModal('modal-notifications')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="notif-modal-body" class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Edit / Admin Add Leave Modal -->
+  <div id="modal-edit-leave" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="edit-leave-title" class="text-base font-extrabold text-slate-900 dark:text-white">Edit Leave Record</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Modify leave type, date range, or against date</p>
+        </div>
+        <button onclick="App.closeModal('modal-edit-leave')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="App.handleSaveEditLeave(event)" class="p-5 overflow-y-auto custom-scroll space-y-4">
+        <input type="hidden" id="el-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Staff Member</label>
+          <select id="el-user" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Leave Type</label>
+          <select id="el-type" onchange="App.onEditLeaveTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Start Date</label>
+            <input id="el-start" type="date" required onchange="App.syncEditEndDate()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">End Date</label>
+            <input id="el-end" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+          </div>
+        </div>
+        <div id="el-against-wrap" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700">
+          <label class="block text-xs font-bold text-amber-900 dark:text-amber-200 mb-1">Against Date <span class="text-red-600">*</span></label>
+          <input id="el-against" type="date" class="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-sm min-h-[42px]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Remarks</label>
+          <input id="el-remarks" type="text" placeholder="Optional note..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="App.closeModal('modal-edit-leave')" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold min-h-[44px]">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm min-h-[44px]">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Account Modal (Admin) -->
+  <div id="modal-account" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h2 id="acc-modal-title" class="text-base font-extrabold text-slate-900 dark:text-white">Create Staff Account</h2>
+        <button onclick="App.closeModal('modal-account')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="App.handleSaveAccount(event)" class="p-5 overflow-y-auto custom-scroll space-y-3.5">
+        <input type="hidden" id="acc-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+          <input id="acc-name" type="text" required placeholder="e.g. Vikram Chauhan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Employee ID / Login</label>
+            <input id="acc-empid" type="text" required placeholder="FS-117" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password</label>
+            <input id="acc-pass" type="text" required placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Weekly Rest Day</label>
+            <select id="acc-rest" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]">
+              <option value="0">Sunday</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Role</label>
+            <select id="acc-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]">
+              <option value="operator">Operator</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div id="acc-shift-wrap">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Assigned Shift</label>
+          <select id="acc-shift" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]"></select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="App.closeModal('modal-account')" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold min-h-[44px]">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm min-h-[44px]">Save Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-sm font-extrabold text-slate-900 dark:text-white">Confirm Action</h3>
+          <p id="confirm-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="App.closeModal('modal-confirm')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold min-h-[40px]">Cancel</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold min-h-[40px]">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- =================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                              -->
+  <!-- =================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // FIREBASE-READY DATA LAYER (AppStorage)
+      // To connect to live Firebase Firestore (100% Free Spark Plan):
+      // 1. Add Firebase compat scripts in <head> (firebase-app-compat.js & firebase-firestore-compat.js)
+      // 2. Paste your Firebase config below and set USE_FIREBASE = true
+      // =====================================================================
+      const USE_FIREBASE = false;
+      const FIREBASE_CONFIG = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT.appspot.com",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID"
+      };
+
+      const STORAGE_KEY = 'fire_services_roster_v1';
+      const MAX_DEMO_BYTES = 250000; // 250 KB visual capacity bar for demo storage monitor
+
+      const AppStorage = {
+        db: null,
+        init() {
+          if (USE_FIREBASE && window.firebase) {
+            if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+            this.db = firebase.firestore();
+          }
+        },
+        loadLocal() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) return JSON.parse(raw);
+          } catch (e) {
+            console.warn('Storage parse error:', e);
+          }
+          return null;
+        },
+        saveLocal(data) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          } catch (e) {
+            console.warn('Storage save error:', e);
+          }
+          // When USE_FIREBASE = true, syncs state snapshot to Firestore document
+          if (USE_FIREBASE && this.db) {
+            this.db.collection('roster_app').doc('state').set(data).catch(console.error);
+          }
+        },
+        async deleteLeavesFromDB(idsToDelete) {
+          // Hook for permanent deletion in Firestore batch when USE_FIREBASE = true
+          if (USE_FIREBASE && this.db && idsToDelete.length) {
+            const batch = this.db.batch();
+            idsToDelete.forEach(id => batch.delete(this.db.collection('leaves').doc(id)));
+            await batch.commit();
+          }
+        },
+        getEstimatedBytes(data) {
+          try {
+            return new Blob([JSON.stringify(data)]).size;
+          } catch {
+            return JSON.stringify(data).length;
+          }
+        }
+      };
+
+      AppStorage.init();
+
+      // =====================================================================
+      // CONSTANTS: 11 DISTINCT LEAVE TYPES + WEEKLY REST DAY
+      // =====================================================================
+      const DAYS_FULL  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const MONTHS_LONG  = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+      function getTodayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      const TODAY_STR = getTodayISO();
+
+      const LEAVE_TYPES = [
+        { code: 'CL',      label: 'Casual Leave',            weight: 1,    requiresAgainst: false, multiDay: true,  hex: '#2563eb', lightBg: '#dbeafe', textHex: '#1e40af' },
+        { code: 'EL',      label: 'Earned Leave',            weight: 1,    requiresAgainst: false, multiDay: true,  hex: '#059669', lightBg: '#d1fae5', textHex: '#065f46' },
+        { code: 'ML',      label: 'Medical Leave',           weight: 1,    requiresAgainst: false, multiDay: true,  hex: '#dc2626', lightBg: '#fee2e2', textHex: '#991b1b' },
+        { code: 'PL',      label: 'Privilege / Paternity',   weight: 1,    requiresAgainst: false, multiDay: true,  hex: '#7c3aed', lightBg: '#ede9fe', textHex: '#5b21b6' },
+        { code: 'HD',      label: 'Half Day',                weight: 0.5,  requiresAgainst: false, multiDay: false, hex: '#d97706', lightBg: '#fef3c7', textHex: '#92400e' },
+        { code: 'SL',      label: 'Short Leave',             weight: 0.25, requiresAgainst: false, multiDay: false, hex: '#0284c7', lightBg: '#e0f2fe', textHex: '#075985' },
+        { code: 'HD(ddr)', label: 'Half Day DDR',            weight: 0.5,  requiresAgainst: true,  multiDay: false, hex: '#ea580c', lightBg: '#ffedd5', textHex: '#9a3412' },
+        { code: 'SL(ddr)', label: 'Short Leave DDR',         weight: 0.25, requiresAgainst: true,  multiDay: false, hex: '#65a30d', lightBg: '#ecfccb', textHex: '#3f6212' },
+        { code: 'DDR',     label: 'Double Duty Rest',        weight: 1,    requiresAgainst: true,  multiDay: false, hex: '#db2777', lightBg: '#fce7f3', textHex: '#9d174d' },
+        { code: 'CR',      label: 'Compensatory Rest',       weight: 1,    requiresAgainst: true,  multiDay: false, hex: '#4f46e5', lightBg: '#e0e7ff', textHex: '#3730a3' },
+        { code: 'SpL',     label: 'Special Leave',           weight: 1,    requiresAgainst: false, multiDay: true,  hex: '#92400e', lightBg: '#fef3c7', textHex: '#78350f' }
+      ];
+      const LEAVE_MAP = Object.fromEntries(LEAVE_TYPES.map(t => [t.code, t]));
+
+      // =====================================================================
+      // SEED DATA (1 Admin + 16 Fire Staff + Sample Leaves + Overlap Alert)
+      // =====================================================================
+      function addDaysISO(baseIso, delta) {
+        const d = new Date(baseIso + 'T00:00:00');
+        d.setDate(d.getDate() + delta);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function createSeedState() {
+        const now = new Date();
+        const shifts = [{ id: 'sh1', name: 'Main Shift' }];
+
+        const users = [
+          { id: 'u_admin', empId: 'admin',  name: 'Station Admin',  role: 'admin',    password: 'fire@2026', shiftId: 'sh1', restDay: 0 },
+          { id: 'u1',      empId: 'FS-101', name: 'Rajesh Kumar',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 1 },
+          { id: 'u2',      empId: 'FS-102', name: 'Vikram Rana',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 2 },
+          { id: 'u3',      empId: 'FS-103', name: 'Amit Sharma',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 3 },
+          { id: 'u4',      empId: 'FS-104', name: 'Deepak Yadav',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 4 },
+          { id: 'u5',      empId: 'FS-105', name: 'Suresh Verma',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 5 },
+          { id: 'u6',      empId: 'FS-106', name: 'Manoj Chauhan',  role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 6 },
+          { id: 'u7',      empId: 'FS-107', name: 'Pradeep Gill',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 0 },
+          { id: 'u8',      empId: 'FS-108', name: 'Sandeep Malik',  role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 1 },
+          { id: 'u9',      empId: 'FS-109', name: 'Rohit Thakur',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 2 },
+          { id: 'u10',     empId: 'FS-110', name: 'Naveen Joshi',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 3 },
+          { id: 'u11',     empId: 'FS-111', name: 'Anil Negi',      role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 4 },
+          { id: 'u12',     empId: 'FS-112', name: 'Harish Rawat',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 5 },
+          { id: 'u13',     empId: 'FS-113', name: 'Gaurav Tiwari',  role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 6 },
+          { id: 'u14',     empId: 'FS-114', name: 'Rakesh Nair',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 0 },
+          { id: 'u15',     empId: 'FS-115', name: 'Sunil Bisht',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 1 },
+          { id: 'u16',     empId: 'FS-116', name: 'Pankaj Saini',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 2 }
+        ];
+
+        const leaves = [
+          { id: 'l1',  userId: 'u1',  type: 'CL',      startDate: TODAY_STR,             endDate: addDaysISO(TODAY_STR, 1),  againstDate: '',                       remarks: 'Family function',             markedAt: '02 Dec 2026, 09:15:22 AM', hasOverlap: false, overlappedWith: [] },
+          { id: 'l2',  userId: 'u3',  type: 'DDR',     startDate: TODAY_STR,             endDate: TODAY_STR,                 againstDate: addDaysISO(TODAY_STR, -5), remarks: 'Against extra night duty',    markedAt: '03 Dec 2026, 06:40:10 PM', hasOverlap: true,  overlappedWith: ['Rajesh Kumar'] },
+          { id: 'l3',  userId: 'u2',  type: 'EL',      startDate: addDaysISO(TODAY_STR, 2), endDate: addDaysISO(TODAY_STR, 5), againstDate: '',                       remarks: 'Annual hometown visit',       markedAt: '28 Nov 2026, 11:20:05 AM', hasOverlap: false, overlappedWith: [] },
+          { id: 'l4',  userId: 'u4',  type: 'ML',      startDate: addDaysISO(TODAY_STR, -3), endDate: addDaysISO(TODAY_STR, -1), againstDate: '',                     remarks: 'Fever & rest',                markedAt: '03 Dec 2026, 07:45:18 AM', hasOverlap: false, overlappedWith: [] },
+          { id: 'l5',  userId: 'u5',  type: 'PL',      startDate: addDaysISO(TODAY_STR, 6), endDate: addDaysISO(TODAY_STR, 9), againstDate: '',                       remarks: 'Privilege leave',             markedAt: '25 Nov 2026, 04:12:44 PM', hasOverlap: false, overlappedWith: [] },
+          { id: 'l6',  userId: 'u6',  type: 'HD',      startDate: addDaysISO(TODAY_STR, 3), endDate: addDaysISO(TODAY_STR, 3), againstDate: '',                       remarks: 'Bank work',                   markedAt: '04 Dec 2026, 10:05:31 AM', hasOverlap: true,  overlappedWith: ['Vikram Rana'] },
+          { id: 'l7',  userId: 'u7',  type: 'SL',      startDate: addDaysISO(TODAY_STR, 4), endDate: addDaysISO(TODAY_STR, 4), againstDate: '',                       remarks: 'School PTM',                  markedAt: '05 Dec 2026, 01:22:09 PM', hasOverlap: true,  overlappedWith: ['Vikram Rana'] },
+          { id: 'l8',  userId: 'u8',  type: 'HD(ddr)', startDate: addDaysISO(TODAY_STR, 5), endDate: addDaysISO(TODAY_STR, 5), againstDate: addDaysISO(TODAY_STR, -4), remarks: 'Second half off',           markedAt: '05 Dec 2026, 03:18:55 PM', hasOverlap: true,  overlappedWith: ['Vikram Rana'] },
+          { id: 'l9',  userId: 'u9',  type: 'SL(ddr)', startDate: addDaysISO(TODAY_STR, 7), endDate: addDaysISO(TODAY_STR, 7), againstDate: addDaysISO(TODAY_STR, -2), remarks: 'Short morning errand',      markedAt: '05 Dec 2026, 05:44:12 PM', hasOverlap: true,  overlappedWith: ['Suresh Verma'] },
+          { id: 'l10', userId: 'u10', type: 'CR',      startDate: addDaysISO(TODAY_STR, 8), endDate: addDaysISO(TODAY_STR, 8), againstDate: addDaysISO(TODAY_STR, -6), remarks: 'Holiday duty comp rest',    markedAt: '05 Dec 2026, 08:11:30 PM', hasOverlap: true,  overlappedWith: ['Suresh Verma'] },
+          { id: 'l11', userId: 'u11', type: 'SpL',     startDate: addDaysISO(TODAY_STR, 10), endDate: addDaysISO(TODAY_STR, 11), againstDate: '',                     remarks: 'Fire safety seminar',         markedAt: '01 Dec 2026, 02:30:00 PM', hasOverlap: false, overlappedWith: [] },
+          { id: 'l12', userId: 'u12', type: 'CL',      startDate: addDaysISO(TODAY_STR, 12), endDate: addDaysISO(TODAY_STR, 12), againstDate: '',                     remarks: 'Personal work',               markedAt: '04 Dec 2026, 09:05:14 AM', hasOverlap: false, overlappedWith: [] }
+        ];
+
+        const notifications = [
+          {
+            id: 'n1',
+            read: false,
+            userName: 'Amit Sharma',
+            empId: 'FS-103',
+            leaveType: 'DDR',
+            startDate: TODAY_STR,
+            endDate: TODAY_STR,
+            overlappedWith: ['Rajesh Kumar'],
+            markedAt: '03 Dec 2026, 06:40:10 PM'
+          },
+          {
+            id: 'n2',
+            read: false,
+            userName: 'Sandeep Malik',
+            empId: 'FS-108',
+            leaveType: 'HD(ddr)',
+            startDate: addDaysISO(TODAY_STR, 5),
+            endDate: addDaysISO(TODAY_STR, 5),
+            overlappedWith: ['Vikram Rana'],
+            markedAt: '05 Dec 2026, 03:18:55 PM'
+          }
+        ];
+
+        const auditLog = [
+          { id: 'a1', timestamp: '05 Dec 2026, 08:11:30 PM', actor: 'Naveen Joshi',  action: 'Marked Leave', details: `CR on ${formatDateNice(addDaysISO(TODAY_STR, 8))}` },
+          { id: 'a2', timestamp: '05 Dec 2026, 03:18:55 PM', actor: 'Sandeep Malik', action: 'Overlap Leave', details: `HD(ddr) overlapped with Vikram Rana` }
+        ];
+
+        return {
+          shifts,
+          users,
+          leaves,
+          notifications,
+          auditLog,
+          currentUserId: null, // Starts at Login Gate
+          activeTab: 'calendar',
+          theme: 'light',
+          calYear: now.getFullYear(),
+          calMonth: now.getMonth(),
+          calShiftFilter: 'ALL',
+          calSearch: '',
+          calTypeFilter: 'ALL',
+          trackerShiftFilter: 'ALL',
+          trackerSearch: '',
+          trackerSort: 'desc',
+          markType: 'CL',
+          markStart: TODAY_STR,
+          markEnd: TODAY_STR,
+          storageThreshold: 75,
+          testStorageBanner: false,
+          lastExportAt: null,
+          purgeFrom: addDaysISO(TODAY_STR, -30),
+          purgeTo: TODAY_STR
+        };
+      }
+
+      let state = AppStorage.loadLocal() || createSeedState();
+      let charts = { typeChart: null, trendChart: null };
+      let confirmCb = null;
+
+      function saveState() {
+        AppStorage.saveLocal(state);
+      }
+
+      // =====================================================================
+      // HELPERS
+      // =====================================================================
+      function formatDateNice(iso) {
+        if (!iso) return '—';
+        const [y, m, d] = iso.split('-').map(Number);
+        return `${String(d).padStart(2, '0')} ${MONTHS_SHORT[m - 1]} ${y}`;
+      }
+
+      function formatNowTimestamp() {
+        const now = new Date();
+        const d = String(now.getDate()).padStart(2, '0');
+        const m = MONTHS_SHORT[now.getMonth()];
+        const y = now.getFullYear();
+        let hrs = now.getHours();
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        const secs = String(now.getSeconds()).padStart(2, '0');
+        const ampm = hrs >= 12 ? 'PM' : 'AM';
+        hrs = hrs % 12 || 12;
+        return `${d} ${m} ${y}, ${String(hrs).padStart(2, '0')}:${mins}:${secs} ${ampm}`;
+      }
+
+      function toISO(y, m0, d) {
+        return `${y}-${String(m0 + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+
+      function getDatesBetween(startIso, endIso) {
+        const res = [];
+        const cur = new Date(startIso + 'T00:00:00');
+        const end = new Date(endIso + 'T00:00:00');
+        while (cur <= end) {
+          res.push(toISO(cur.getFullYear(), cur.getMonth(), cur.getDate()));
+          cur.setDate(cur.getDate() + 1);
+        }
+        return res;
+      }
+
+      function calcLeaveDays(l) {
+        const t = LEAVE_MAP[l.type] || { weight: 1 };
+        const span = getDatesBetween(l.startDate, l.endDate).length;
+        return Number((span * t.weight).toFixed(2));
+      }
+
+      function getUser(id) {
+        return state.users.find(u => u.id === id) || { id, empId: 'N/A', name: 'Unknown', role: 'operator', shiftId: 'sh1', restDay: 0 };
+      }
+
+      function currentUser() {
+        return state.currentUserId ? getUser(state.currentUserId) : null;
+      }
+
+      function isAdmin() {
+        const u = currentUser();
+        return u && u.role === 'admin';
+      }
+
+      function getShiftName(shiftId) {
+        const s = state.shifts.find(x => x.id === shiftId);
+        return s ? s.name : (state.shifts[0]?.name || 'Main Shift');
+      }
+
+      function hasMultipleShifts() {
+        return state.shifts.length > 1;
+      }
+
+      function getInitials(name) {
+        return name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+      }
+
+      function getLeavesOnDate(iso) {
+        return state.leaves.filter(l => l.startDate <= iso && l.endDate >= iso);
+      }
+
+      function canModifyLeave(l) {
+        if (isAdmin()) return true;
+        return l.userId === state.currentUserId && l.startDate >= TODAY_STR;
+      }
+
+      function renderLeavePill(code, compact = false) {
+        const t = LEAVE_MAP[code] || LEAVE_TYPES[0];
+        const pad = compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs';
+        return `<span class="inline-flex items-center font-bold rounded-md whitespace-nowrap ${pad}" style="background:${t.hex}; color:#ffffff;">${code}</span>`;
+      }
+
+      function renderRestPill(compact = false) {
+        const pad = compact ? 'px-1.5 py-0.5 text-[9px]' : 'px-2 py-0.5 text-xs';
+        return `<span class="inline-flex items-center font-extrabold rounded-md whitespace-nowrap border ${pad}" style="background:#ccfbf1; color:#0f766e; border-color:#5eead4;">REST</span>`;
+      }
+
+      function addAudit(action, details) {
+        const u = currentUser();
+        state.auditLog.unshift({
+          id: 'a' + Date.now(),
+          timestamp: formatNowTimestamp(),
+          actor: u ? u.name : 'System',
+          action,
+          details
+        });
+        if (state.auditLog.length > 100) state.auditLog.pop();
+      }
+
+      function showToast(msg, type = 'success') {
+        const box = document.getElementById('toast-container');
+        const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+        const el = document.createElement('div');
+        el.className = `toast-anim pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-white text-xs font-semibold flex items-center gap-2 ${bg}`;
+        el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+        box.appendChild(el);
+        lucide.createIcons();
+        setTimeout(() => el.remove(), 3400);
+      }
+
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.theme === 'dark') html.classList.add('dark');
+        else html.classList.remove('dark');
+        const icon = document.getElementById('theme-icon');
+        if (icon) icon.setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+      }
+
+      function destroyCharts() {
+        if (charts.typeChart) { charts.typeChart.destroy(); charts.typeChart = null; }
+        if (charts.trendChart) { charts.trendChart.destroy(); charts.trendChart = null; }
+      }
+
+      // =====================================================================
+      // MAIN RENDER ENGINE
+      // =====================================================================
+      function render() {
+        applyTheme();
+        destroyCharts();
+
+        const loginScreen = document.getElementById('login-screen');
+        const appShell = document.getElementById('app-shell');
+        const mobileNav = document.getElementById('mobile-nav');
+
+        if (!state.currentUserId || !currentUser()) {
+          loginScreen.classList.remove('hidden');
+          loginScreen.classList.add('flex');
+          appShell.classList.add('hidden');
+          mobileNav.classList.add('hidden');
+          lucide.createIcons();
+          return;
+        }
+
+        loginScreen.classList.add('hidden');
+        loginScreen.classList.remove('flex');
+        appShell.classList.remove('hidden');
+        mobileNav.classList.remove('hidden');
+
+        syncChrome();
+
+        const main = document.getElementById('main-content');
+        if (state.activeTab === 'calendar') main.innerHTML = renderCalendarView();
+        else if (state.activeTab === 'myleaves') main.innerHTML = renderMarkLeaveView();
+        else if (state.activeTab === 'tracker') main.innerHTML = renderTrackerView();
+        else if (state.activeTab === 'admin') {
+          if (!isAdmin()) {
+            state.activeTab = 'calendar';
+            main.innerHTML = renderCalendarView();
+          } else {
+            main.innerHTML = renderAdminView();
+            requestAnimationFrame(() => initAdminCharts());
+          }
+        }
+
+        lucide.createIcons();
+      }
+
+      function syncChrome() {
+        const u = currentUser();
+        const admin = isAdmin();
+        const unreadCount = state.notifications.filter(n => !n.read).length;
+
+        document.getElementById('hdr-avatar').textContent = getInitials(u.name);
+        document.getElementById('hdr-name').textContent = u.name;
+        document.getElementById('hdr-empid').textContent = u.empId;
+        const roleEl = document.getElementById('hdr-role');
+        roleEl.textContent = admin ? 'Admin' : 'Staff';
+        roleEl.className = admin
+          ? 'px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300 shrink-0'
+          : 'px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0';
+
+        // Admin Bell & Nav visibility
+        const bellBtn = document.getElementById('hdr-bell-btn');
+        const bellBadge = document.getElementById('hdr-bell-badge');
+        const sideAdminBtn = document.getElementById('sidebar-admin-btn');
+        const sideAlertDot = document.getElementById('sidebar-alert-dot');
+        const mobAdminBtn = document.getElementById('mobile-admin-btn');
+        const mobAlertDot = document.getElementById('mobile-alert-dot');
+        const mobGrid = document.getElementById('mobile-nav-grid');
+
+        if (admin) {
+          bellBtn.classList.remove('hidden');
+          sideAdminBtn.classList.remove('hidden');
+          mobAdminBtn.classList.remove('hidden');
+          mobGrid.className = 'grid grid-cols-4 gap-1 max-w-md mx-auto';
+          if (unreadCount > 0) {
+            bellBadge.textContent = unreadCount;
+            bellBadge.classList.remove('hidden');
+            sideAlertDot.textContent = unreadCount;
+            sideAlertDot.classList.remove('hidden');
+            mobAlertDot.classList.remove('hidden');
+          } else {
+            bellBadge.classList.add('hidden');
+            sideAlertDot.classList.add('hidden');
+            mobAlertDot.classList.add('hidden');
+          }
+        } else {
+          bellBtn.classList.add('hidden');
+          sideAdminBtn.classList.add('hidden');
+          mobAdminBtn.classList.add('hidden');
+          mobGrid.className = 'grid grid-cols-3 gap-1 max-w-md mx-auto';
+        }
+
+        const titles = {
+          calendar: ['Roster Calendar', 'Monthly team leave & weekly rest schedule'],
+          myleaves: ['Mark Leave & History', 'Apply for single or multi-day leave with live overlap check'],
+          tracker:  ['Leave Tracker', 'Most vs. Least leaves leaderboard & rest day directory'],
+          admin:    ['Admin Dashboard', 'Analytics, overlap alerts, accounts, shifts & database archive']
+        };
+        const [t, s] = titles[state.activeTab] || titles.calendar;
+        document.getElementById('hdr-title').textContent = t;
+        document.getElementById('hdr-subtitle').textContent = s;
+
+        document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === state.activeTab;
+          btn.className = active
+            ? 'sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition min-h-[44px] bg-red-600 text-white shadow-sm'
+            : 'sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition min-h-[44px] text-slate-300 hover:bg-slate-800 hover:text-white';
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const active = btn.dataset.mnav === state.activeTab;
+          btn.className = active
+            ? 'mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[48px] transition text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50'
+            : 'mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[48px] transition text-slate-500 dark:text-slate-400';
+        });
+      }
+
+      // =====================================================================
+      // VIEW 1: ROSTER CALENDAR (STICKY MATRIX + 11 COLORS + WEEKLY REST)
+      // =====================================================================
+      function renderCalendarView() {
+        const y = state.calYear;
+        const m = state.calMonth;
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayDow = new Date(TODAY_STR + 'T00:00:00').getDay();
+
+        const todayLeaves = getLeavesOnDate(TODAY_STR);
+        const onLeaveTodayIds = new Set(todayLeaves.map(l => l.userId));
+        const onRestTodayCount = state.users.filter(u => u.restDay === todayDow && !onLeaveTodayIds.has(u.id)).length;
+        const presentTodayCount = state.users.length - onLeaveTodayIds.size - onRestTodayCount;
+
+        // Filter staff
+        const q = state.calSearch.trim().toLowerCase();
+        const visibleUsers = state.users.filter(u => {
+          if (hasMultipleShifts() && state.calShiftFilter !== 'ALL' && u.shiftId !== state.calShiftFilter) return false;
+          if (q && !u.name.toLowerCase().includes(q) && !u.empId.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        // Header days
+        let dayHeaders = '';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = toISO(y, m, d);
+          const dow = new Date(y, m, d).getDay();
+          const isToday = iso === TODAY_STR;
+          dayHeaders += `
+            <th onclick="App.openDayDetail('${iso}')" class="cursor-pointer px-1 py-2 text-center min-w-[44px] border-b border-r border-slate-200 dark:border-slate-800 ${isToday ? 'bg-red-600 text-white' : dow === 0 ? 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300' : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300'}">
+              <div class="text-[11px] font-extrabold leading-none">${d}</div>
+              <div class="text-[9px] opacity-80 mt-0.5">${DAYS_SHORT[dow]}</div>
+            </th>
+          `;
+        }
+
+        // Staff rows
+        const rowsHtml = visibleUsers.map(u => {
+          let cells = '';
+          for (let d = 1; d <= daysInMonth; d++) {
+            const iso = toISO(y, m, d);
+            const dow = new Date(y, m, d).getDay();
+            const isToday = iso === TODAY_STR;
+            const leave = state.leaves.find(l => l.userId === u.id && l.startDate <= iso && l.endDate >= iso && (state.calTypeFilter === 'ALL' || l.type === state.calTypeFilter));
+            const isRest = u.restDay === dow;
+
+            if (leave) {
+              const t = LEAVE_MAP[leave.type] || LEAVE_TYPES[0];
+              cells += `
+                <td onclick="App.openDayDetail('${iso}')" class="cursor-pointer p-1 text-center border-b border-r border-slate-100 dark:border-slate-800 ${isToday ? 'bg-red-50/50 dark:bg-red-950/20' : ''}">
+                  <div class="px-1 py-1 rounded-md text-[9px] font-extrabold leading-none shadow-2xs truncate" style="background:${t.hex}; color:#ffffff;" title="${u.name}: ${leave.type}${leave.againstDate ? ' (Against ' + formatDateNice(leave.againstDate) + ')' : ''}">${leave.type}</div>
+                </td>
+              `;
+            } else if (isRest && (state.calTypeFilter === 'ALL' || state.calTypeFilter === 'REST')) {
+              cells += `
+                <td onclick="App.openDayDetail('${iso}')" class="cursor-pointer p-1 text-center border-b border-r border-slate-100 dark:border-slate-800 ${isToday ? 'bg-red-50/50 dark:bg-red-950/20' : ''}">
+                  <div class="px-1 py-1 rounded-md text-[9px] font-extrabold leading-none border" style="background:#ccfbf1; color:#0f766e; border-color:#5eead4;" title="${u.name}: Weekly Rest (${DAYS_FULL[u.restDay]})">REST</div>
+                </td>
+              `;
+            } else {
+              cells += `
+                <td onclick="App.openDayDetail('${iso}')" class="cursor-pointer p-1 text-center border-b border-r border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 ${isToday ? 'bg-red-50/40 dark:bg-red-950/20' : ''}">
+                  <span class="text-[10px] text-slate-300 dark:text-slate-700">&middot;</span>
+                </td>
+              `;
+            }
+          }
+
+          return `
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="sticky-col bg-white dark:bg-slate-900 px-3 py-2 border-b border-r border-slate-200 dark:border-slate-800 min-w-[160px] sm:min-w-[190px]">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-lg ${u.role === 'admin' ? 'bg-red-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'} text-[10px] font-bold flex items-center justify-center shrink-0">${getInitials(u.name)}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${u.name}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${u.empId} &bull; Rest: ${DAYS_SHORT[u.restDay]}${hasMultipleShifts() ? ' &bull; ' + getShiftName(u.shiftId) : ''}</div>
+                  </div>
+                </div>
+              </td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        // Shift filter pills (ONLY shown when > 1 shift exists)
+        const shiftFilterHtml = hasMultipleShifts() ? `
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="App.setCalShiftFilter('ALL')" class="px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.calShiftFilter === 'ALL' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">All Shifts</button>
+            ${state.shifts.map(s => `
+              <button onclick="App.setCalShiftFilter('${s.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.calShiftFilter === s.id ? 'bg-red-600 text-white border-red-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${s.name}</button>
+            `).join('')}
+          </div>
+        ` : '';
+
+        // 11 Leave Types + REST Color Legend
+        const legendHtml = `
+          <button onclick="App.setCalTypeFilter('ALL')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold shrink-0 ${state.calTypeFilter === 'ALL' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">All</button>
+          <button onclick="App.setCalTypeFilter('${state.calTypeFilter === 'REST' ? 'ALL' : 'REST'}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold shrink-0 ${state.calTypeFilter === 'REST' ? 'ring-2 ring-teal-600' : ''}" style="background:#ccfbf1; color:#0f766e; border-color:#5eead4;">REST</button>
+          ${LEAVE_TYPES.map(t => `
+            <button onclick="App.setCalTypeFilter('${state.calTypeFilter === t.code ? 'ALL' : t.code}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition ${state.calTypeFilter === t.code ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-white' : ''}" style="background:${t.hex}; color:#ffffff;" title="${t.label}${t.requiresAgainst ? ' (Requires Against Date)' : ''}">
+              ${t.code}${t.requiresAgainst ? '*' : ''}
+            </button>
+          `).join('')}
+        `;
+
+        return `
+          <div class="space-y-5">
+            <!-- TODAY'S LIVE STATUS BANNER -->
+            <section class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-red-950 text-white p-4 sm:p-5 shadow-md border border-slate-800">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/20 border border-red-500/30 text-red-200 text-[11px] font-semibold mb-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Today &bull; ${DAYS_FULL[todayDow]}, ${formatDateNice(TODAY_STR)}
+                  </div>
+                  <div class="flex flex-wrap items-baseline gap-5">
+                    <div>
+                      <span class="text-2xl sm:text-3xl font-black text-emerald-400">${presentTodayCount}</span>
+                      <span class="text-xs text-slate-300 ml-1">On Duty</span>
+                    </div>
+                    <div>
+                      <span class="text-2xl sm:text-3xl font-black text-amber-400">${onLeaveTodayIds.size}</span>
+                      <span class="text-xs text-slate-300 ml-1">On Leave</span>
+                    </div>
+                    <div>
+                      <span class="text-2xl sm:text-3xl font-black text-teal-300">${onRestTodayCount}</span>
+                      <span class="text-xs text-slate-300 ml-1">Weekly Rest</span>
+                    </div>
+                  </div>
+                </div>
+                <button onclick="App.goToMarkLeave()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 min-h-[44px] shrink-0">
+                  <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                  Mark My Leave
+                </button>
+              </div>
+            </section>
+
+            <!-- CONTROLS & LEGEND -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-xs space-y-3">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center justify-between md:justify-start gap-2">
+                  <button onclick="App.shiftMonth(-1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <div class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white min-w-[160px] text-center">
+                    ${MONTHS_LONG[m]} ${y}
+                  </div>
+                  <button onclick="App.shiftMonth(1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="App.goTodayMonth()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold min-h-[44px]">Today</button>
+                </div>
+
+                <div class="relative w-full md:w-60">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" value="${state.calSearch}" oninput="App.setCalSearch(this.value)" placeholder="Search staff name or ID..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs min-h-[44px]" />
+                </div>
+              </div>
+
+              ${shiftFilterHtml}
+
+              <!-- 11 Distinct Colors + REST Legend -->
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                ${legendHtml}
+              </div>
+              <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                <span>Tap any date cell to view full details, Against Date &amp; exact Marking Timestamp.</span>
+                <span class="hidden sm:inline">* Requires Against Date</span>
+              </div>
+            </section>
+
+            <!-- MONTHLY ROSTER MATRIX -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto custom-scroll">
+                <table class="w-full border-collapse">
+                  <thead>
+                    <tr>
+                      <th class="sticky-corner bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-r border-slate-200 dark:border-slate-800">
+                        Fire Staff (${visibleUsers.length})
+                      </th>
+                      ${dayHeaders}
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // VIEW 2: MARK LEAVE & MY HISTORY
+      // =====================================================================
+      function renderMarkLeaveView() {
+        const u = currentUser();
+        const selType = LEAVE_MAP[state.markType] || LEAVE_TYPES[0];
+        const myLeaves = state.leaves.filter(l => l.userId === u.id).sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+        // Compute live overlap
+        const overlapInfo = getOverlapDetails(state.markStart, state.markEnd, u.id);
+
+        const typeButtons = LEAVE_TYPES.map(t => {
+          const active = state.markType === t.code;
+          return `
+            <button type="button" onclick="App.selectMarkType('${t.code}')" class="p-2.5 rounded-xl border text-left transition min-h-[48px] flex flex-col justify-center ${active ? 'ring-2 ring-red-500 border-red-500 bg-red-50/70 dark:bg-red-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-slate-400'}">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold text-white" style="background:${t.hex}">${t.code}</span>
+                <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">${t.requiresAgainst ? 'Agst*' : t.weight + 'd'}</span>
+              </div>
+              <span class="text-[10px] text-slate-600 dark:text-slate-300 truncate mt-1 font-medium">${t.label}</span>
+            </button>
+          `;
+        }).join('');
+
+        const overlapBanner = overlapInfo.length > 0 ? `
+          <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700 space-y-2">
+            <div class="flex items-start gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600"></i>
+              <span>Overlap Notice: ${overlapInfo.length} colleague${overlapInfo.length > 1 ? 's are' : ' is'} already on leave on these date(s). You can still mark your leave, and an Overlap Alert will be sent to Admin.</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${overlapInfo.map(o => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-[11px] font-semibold">${o.userName} ${renderLeavePill(o.type, true)}</span>`).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+            <span>No overlap detected on the selected date(s).</span>
+          </div>
+        `;
+
+        const historyHtml = myLeaves.length ? myLeaves.map(l => {
+          const canMod = canModifyLeave(l);
+          const days = calcLeaveDays(l);
+          return `
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${renderLeavePill(l.type)}
+                  <span class="text-sm font-bold text-slate-900 dark:text-white">
+                    ${formatDateNice(l.startDate)}${l.endDate !== l.startDate ? ' &rarr; ' + formatDateNice(l.endDate) : ''}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500">(${days}d)</span>
+                  ${l.hasOverlap ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold">Overlap Flagged</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                  ${l.againstDate ? `<span class="font-semibold text-amber-700 dark:text-amber-300">Against: ${formatDateNice(l.againstDate)}</span>` : ''}
+                  <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Marked on: <strong class="text-slate-700 dark:text-slate-200">${l.markedAt}</strong></span>
+                </div>
+                ${l.remarks ? `<p class="text-xs text-slate-500 italic">"${l.remarks}"</p>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${canMod ? `
+                  <button onclick="App.confirmDeleteLeave('${l.id}')" class="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold min-h-[40px] flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Cancel Leave
+                  </button>
+                ` : `
+                  <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="lock" class="w-3 h-3"></i> Past / Locked
+                  </span>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="p-8 text-center rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">No leave records found for your account.</div>`;
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- MARK LEAVE FORM -->
+            <section class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4 h-fit">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Mark Leave</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${u.name} (${u.empId}) &bull; Weekly Rest: <strong>${DAYS_FULL[u.restDay]}</strong></p>
+                </div>
+              </div>
+
+              <form onsubmit="App.handleMarkLeave(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">1. Select Leave Type (11 Categories)</label>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${typeButtons}</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">2. Start Date</label>
+                    <input id="mk-start" type="date" required value="${state.markStart}" onchange="App.onMarkDateChange('start', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">End Date ${selType.multiDay ? '(Multi-day allowed)' : '(Single day)'}</label>
+                    <input id="mk-end" type="date" required value="${state.markEnd}" min="${state.markStart}" ${!selType.multiDay ? 'readonly' : ''} onchange="App.onMarkDateChange('end', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px] ${!selType.multiDay ? 'opacity-70' : ''}" />
+                  </div>
+                </div>
+
+                ${selType.requiresAgainst ? `
+                  <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-700 space-y-1.5">
+                    <label for="mk-against" class="block text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                      Against Date for ${selType.code} <span class="text-red-600">* (Required)</span>
+                    </label>
+                    <input id="mk-against" type="date" required class="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-sm min-h-[44px]" />
+                  </div>
+                ` : ''}
+
+                ${overlapBanner}
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Remarks (Optional)</label>
+                  <input id="mk-remarks" type="text" placeholder="Reason or note..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 min-h-[48px]">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  Submit ${selType.code} Leave (${getDatesBetween(state.markStart, state.markEnd).length * selType.weight}d)
+                </button>
+              </form>
+            </section>
+
+            <!-- MY HISTORY -->
+            <section class="lg:col-span-6 space-y-3">
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">My Leave History (${myLeaves.length})</h2>
+              <div class="space-y-3">${historyHtml}</div>
+            </section>
+          </div>
+        `;
+      }
+
+      function getOverlapDetails(startIso, endIso, excludeUserId) {
+        if (!startIso || !endIso || endIso < startIso) return [];
+        const dates = getDatesBetween(startIso, endIso);
+        const found = new Map();
+        dates.forEach(d => {
+          getLeavesOnDate(d).forEach(l => {
+            if (l.userId !== excludeUserId && !found.has(l.id)) {
+              found.set(l.id, { userName: getUser(l.userId).name, type: l.type, id: l.id });
+            }
+          });
+        });
+        return Array.from(found.values());
+      }
+
+      // =====================================================================
+      // VIEW 3: LEAVE TRACKER LEADERBOARD (MOST vs LEAST LEAVES)
+      // =====================================================================
+      function computeLeaderboard() {
+        const q = state.trackerSearch.trim().toLowerCase();
+        return state.users
+          .filter(u => {
+            if (hasMultipleShifts() && state.trackerShiftFilter !== 'ALL' && u.shiftId !== state.trackerShiftFilter) return false;
+            if (q && !u.name.toLowerCase().includes(q) && !u.empId.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .map(u => {
+            const uLeaves = state.leaves.filter(l => l.userId === u.id);
+            let totalDays = 0;
+            const breakdown = {};
+            uLeaves.forEach(l => {
+              const d = calcLeaveDays(l);
+              totalDays += d;
+              breakdown[l.type] = Number(((breakdown[l.type] || 0) + d).toFixed(2));
+            });
+            return { user: u, totalDays: Number(totalDays.toFixed(2)), count: uLeaves.length, breakdown };
+          });
+      }
+
+      function renderTrackerView() {
+        const stats = computeLeaderboard();
+        const byMost = [...stats].sort((a, b) => b.totalDays - a.totalDays || b.count - a.count);
+        const byLeast = [...stats].sort((a, b) => a.totalDays - b.totalDays || a.count - b.count);
+        const sorted = state.trackerSort === 'desc' ? byMost : byLeast;
+
+        const mostHtml = byMost.slice(0, 3).map((s, i) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">#${i + 1}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${s.user.name}</div>
+                <div class="text-[10px] text-slate-500">${s.user.empId} &bull; Rest: ${DAYS_SHORT[s.user.restDay]}</div>
+              </div>
+            </div>
+            <span class="text-sm font-black text-rose-700 dark:text-rose-300">${s.totalDays}d</span>
+          </div>
+        `).join('');
+
+        const leastHtml = byLeast.slice(0, 3).map((s, i) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">#${i + 1}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${s.user.name}</div>
+                <div class="text-[10px] text-slate-500">${s.user.empId} &bull; Rest: ${DAYS_SHORT[s.user.restDay]}</div>
+              </div>
+            </div>
+            <span class="text-sm font-black text-emerald-700 dark:text-emerald-300">${s.totalDays}d</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="space-y-5">
+            <!-- TOP CARDS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-2.5">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="trending-up" class="w-4 h-4 text-rose-600"></i> Most Leaves Taken</h3>
+                ${mostHtml}
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-2.5">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-emerald-600"></i> Least Leaves Taken</h3>
+                ${leastHtml}
+              </div>
+            </div>
+
+            <!-- FILTER & TABLE -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="relative flex-1 sm:max-w-xs">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" value="${state.trackerSearch}" oninput="App.setTrackerSearch(this.value)" placeholder="Search staff..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs min-h-[42px]" />
+                </div>
+                <div class="flex items-center gap-2">
+                  ${hasMultipleShifts() ? `
+                    <select onchange="App.setTrackerShift(this.value)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold min-h-[42px]">
+                      <option value="ALL">All Shifts</option>
+                      ${state.shifts.map(s => `<option value="${s.id}" ${state.trackerShiftFilter === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+                    </select>
+                  ` : ''}
+                  <button onclick="App.toggleTrackerSort()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center gap-1.5 min-h-[42px]">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                    ${state.trackerSort === 'desc' ? 'Most First' : 'Least First'}
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 dark:bg-slate-800/70 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                      <th class="px-4 py-3">Rank &amp; Staff</th>
+                      <th class="px-4 py-3">Weekly Rest</th>
+                      <th class="px-4 py-3">Total Days</th>
+                      <th class="px-4 py-3">Leave Breakdown</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${sorted.map((s, idx) => `
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-3">
+                          <div class="flex items-center gap-2.5">
+                            <span class="text-xs font-extrabold text-slate-400 w-6">#${idx + 1}</span>
+                            <div>
+                              <div class="text-xs font-bold text-slate-900 dark:text-white">${s.user.name}</div>
+                              <div class="text-[10px] text-slate-400">${s.user.empId}${hasMultipleShifts() ? ' • ' + getShiftName(s.user.shiftId) : ''}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="px-4 py-3">${renderRestPill(true)} <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 ml-1">${DAYS_FULL[s.user.restDay]}</span></td>
+                        <td class="px-4 py-3 text-sm font-black text-slate-900 dark:text-white">${s.totalDays}d</td>
+                        <td class="px-4 py-3">
+                          <div class="flex flex-wrap gap-1">
+                            ${Object.entries(s.breakdown).map(([c, v]) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${(LEAVE_MAP[c]||LEAVE_TYPES[0]).hex}">${c}: ${v}</span>`).join('') || '<span class="text-xs text-slate-400">0 leaves</span>'}
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // VIEW 4: MODERN ADMIN DASHBOARD
+      // =====================================================================
+      function renderAdminView() {
+        const todayDow = new Date(TODAY_STR + 'T00:00:00').getDay();
+        const todayLeaves = getLeavesOnDate(TODAY_STR);
+        const onLeaveToday = new Set(todayLeaves.map(l => l.userId)).size;
+        const onRestToday = state.users.filter(u => u.restDay === todayDow && !todayLeaves.some(l => l.userId === u.id)).length;
+        const unreadAlerts = state.notifications.filter(n => !n.read);
+
+        // Storage Calculation
+        const bytesUsed = AppStorage.getEstimatedBytes(state);
+        const pctUsed = Math.min(100, Math.round((bytesUsed / MAX_DEMO_BYTES) * 100));
+        const todayDateNum = new Date(TODAY_STR + 'T00:00:00').getDate();
+        const isMonthEnd = todayDateNum >= 25;
+        const showStorageAlert = pctUsed >= state.storageThreshold || isMonthEnd || state.testStorageBanner;
+
+        // Date-range matching records for Export & Delete
+        const matchingRange = state.leaves.filter(l => l.startDate >= state.purgeFrom && l.startDate <= state.purgeTo);
+
+        return `
+          <div class="space-y-6">
+            <!-- STORAGE / MONTH-END BACKUP WARNING BANNER -->
+            ${showStorageAlert ? `
+              <div class="p-4 rounded-2xl bg-gradient-to-r from-red-600 to-amber-600 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <i data-lucide="hard-drive-download" class="w-6 h-6 shrink-0 mt-0.5"></i>
+                  <div>
+                    <div class="text-sm font-extrabold">Storage / Month-End Backup Reminder</div>
+                    <p class="text-xs text-red-50 mt-0.5">Storage is at <strong>${pctUsed}%</strong> (${(bytesUsed/1024).toFixed(1)} KB) or month-end is approaching. Please export old leave history to CSV/Excel and delete archived dates from the database to keep it fast &amp; free.</p>
+                  </div>
+                </div>
+                <a href="#storage-manager" class="px-4 py-2 rounded-xl bg-white text-red-700 text-xs font-extrabold shrink-0 text-center min-h-[40px] flex items-center justify-center">Open Export &amp; Purge</a>
+              </div>
+            ` : ''}
+
+            <!-- KPI CARDS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+                <div class="text-[11px] font-semibold text-slate-500">Total Staff</div>
+                <div class="text-2xl font-black text-slate-900 dark:text-white mt-1">${state.users.length}</div>
+                <div class="text-[10px] text-slate-400">${state.shifts.length} active shift${state.shifts.length > 1 ? 's' : ''}</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+                <div class="text-[11px] font-semibold text-slate-500">On Leave Today</div>
+                <div class="text-2xl font-black text-amber-600 mt-1">${onLeaveToday}</div>
+                <div class="text-[10px] text-slate-400">${formatDateNice(TODAY_STR)}</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+                <div class="text-[11px] font-semibold text-slate-500">Weekly Rest Today</div>
+                <div class="text-2xl font-black text-teal-600 mt-1">${onRestToday}</div>
+                <div class="text-[10px] text-slate-400">${DAYS_FULL[todayDow]}</div>
+              </div>
+              <div onclick="App.openNotificationsModal()" class="cursor-pointer p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 shadow-2xs">
+                <div class="text-[11px] font-bold text-red-700 dark:text-red-300">Unread Overlap Alerts</div>
+                <div class="text-2xl font-black text-red-600 dark:text-red-400 mt-1">${unreadAlerts.length}</div>
+                <div class="text-[10px] text-red-600/80">Tap to inspect</div>
+              </div>
+            </div>
+
+            <!-- CHARTS -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Leave Type Distribution</h3>
+                <div class="h-56 relative"><canvas id="adm-type-chart"></canvas></div>
+              </div>
+              <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Daily Leave Load — ${MONTHS_LONG[state.calMonth]} ${state.calYear}</h3>
+                <div class="h-56 relative"><canvas id="adm-trend-chart"></canvas></div>
+              </div>
+            </div>
+
+            <!-- OVERLAP ALERTS FEED -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="bell-ring" class="w-4 h-4 text-red-600"></i>
+                  Overlap Alerts (${state.notifications.length})
+                </h3>
+                ${state.notifications.length ? `
+                  <div class="flex items-center gap-2">
+                    <button onclick="App.markAllNotifsRead()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Mark all read</button>
+                    <button onclick="App.clearAllNotifs()" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="space-y-2 max-h-56 overflow-y-auto custom-scroll">
+                ${state.notifications.length ? state.notifications.map(n => `
+                  <div class="p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${n.read ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 opacity-75' : 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900'}">
+                    <div class="text-xs space-y-0.5">
+                      <div class="font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
+                        ${!n.read ? '<span class="w-2 h-2 rounded-full bg-red-600"></span>' : ''}
+                        <span>${n.userName} (${n.empId})</span>
+                        ${renderLeavePill(n.leaveType, true)}
+                        <span class="font-normal text-slate-600 dark:text-slate-300">on ${formatDateNice(n.startDate)}${n.endDate !== n.startDate ? ' → ' + formatDateNice(n.endDate) : ''}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-600 dark:text-slate-400">Overlapped with: <strong>${n.overlappedWith.join(', ')}</strong> &bull; Marked: ${n.markedAt}</div>
+                    </div>
+                    ${!n.read ? `<button onclick="App.markNotifRead('${n.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold shrink-0">Mark Read</button>` : ''}
+                  </div>
+                `).join('') : `<div class="text-xs text-slate-400 py-3 text-center">No overlap alerts yet.</div>`}
+              </div>
+            </section>
+
+            <!-- STORAGE & DATE-RANGE EXPORT / PERMANENT DELETE MANAGER -->
+            <section id="storage-manager" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i>
+                    Storage Monitor &amp; Date-Range Export / Delete
+                  </h3>
+                  <p class="text-xs text-slate-500">Export monthly records to Excel/CSV and permanently purge old dates from database</p>
+                </div>
+                <button onclick="App.toggleTestStorageBanner()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[36px]">
+                  ${state.testStorageBanner ? 'Hide Test Warning' : 'Test Warning Banner'}
+                </button>
+              </div>
+
+              <!-- Usage Bar -->
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="flex flex-wrap items-center justify-between text-xs gap-2">
+                  <span class="font-bold text-slate-700 dark:text-slate-200">Database Usage: ${pctUsed}% (${(bytesUsed/1024).toFixed(1)} KB)</span>
+                  <span class="text-slate-500">${state.leaves.length} leave records &bull; ${state.auditLog.length} audit logs &bull; Last Export: <strong>${state.lastExportAt || 'Never'}</strong></span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                  <div class="h-full rounded-full transition-all ${pctUsed >= state.storageThreshold ? 'bg-red-600' : 'bg-indigo-600'}" style="width:${Math.max(pctUsed, 3)}%"></div>
+                </div>
+              </div>
+
+              <!-- Date Range Presets + Inputs -->
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] font-bold text-slate-500 mr-1">Quick Presets:</span>
+                  <button onclick="App.setPurgePreset('lastMonth')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold">Last Month</button>
+                  <button onclick="App.setPurgePreset('currMonth')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold">Current Month</button>
+                  <button onclick="App.setPurgePreset('older30')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold">Older than 30 Days</button>
+                  <button onclick="App.setPurgePreset('all')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold">All Records</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">From Date</label>
+                    <input type="date" value="${state.purgeFrom}" onchange="App.setPurgeRange('from', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs min-h-[42px]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">To Date</label>
+                    <input type="date" value="${state.purgeTo}" onchange="App.setPurgeRange('to', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs min-h-[42px]" />
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-center">
+                    <div class="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">Matching Records</div>
+                    <div class="text-lg font-black text-indigo-800 dark:text-indigo-200">${matchingRange.length}</div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <button onclick="App.exportRangeCSV()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 min-h-[44px]">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    Export Selected Dates to Excel/CSV (${matchingRange.length})
+                  </button>
+                  <button onclick="App.confirmPurgeRange()" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 min-h-[44px]">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    Delete Selected Dates from Database (${matchingRange.length})
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ACCOUNT MANAGEMENT & SHIFT MANAGER -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- Staff Account Manager -->
+              <section class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Staff Accounts (${state.users.length})</h3>
+                  <div class="flex items-center gap-2">
+                    <button onclick="App.openAdminAddLeave()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[38px]">+ Mark Staff Leave</button>
+                    <button onclick="App.openAccountModal()" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm min-h-[38px]">+ New Account</button>
+                  </div>
+                </div>
+                <div class="max-h-80 overflow-y-auto custom-scroll divide-y divide-slate-100 dark:divide-slate-800">
+                  ${state.users.map(u => `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
+                          <span>${u.name}</span>
+                          <span class="text-[10px] font-normal text-slate-400">(${u.empId})</span>
+                          ${u.role === 'admin' ? '<span class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[9px] font-extrabold uppercase">Admin</span>' : ''}
+                        </div>
+                        <div class="text-[10px] text-slate-500">Rest: <strong>${DAYS_FULL[u.restDay]}</strong> &bull; Pass: <code>${u.password}</code>${hasMultipleShifts() ? ' • ' + getShiftName(u.shiftId) : ''}</div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="App.openAccountModal('${u.id}')" title="Edit Account" class="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        ${u.id !== state.currentUserId ? `<button onclick="App.confirmDeleteAccount('${u.id}')" title="Delete Account" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+
+              <!-- Shift Manager (Future-Ready) -->
+              <section class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Shifts &amp; Settings</h3>
+                  <p class="text-[11px] text-slate-500">Add more shifts anytime; filters appear automatically when &gt;1 shift exists.</p>
+                </div>
+                <form onsubmit="App.handleAddShift(event)" class="flex gap-2">
+                  <input id="new-shift-name" type="text" required placeholder="e.g. Shift B" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs min-h-[40px]" />
+                  <button type="submit" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold min-h-[40px]">+ Add</button>
+                </form>
+                <div class="space-y-2">
+                  ${state.shifts.map(s => `
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                      <input type="text" value="${s.name}" onchange="App.renameShift('${s.id}', this.value)" class="bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none w-full" />
+                      ${state.shifts.length > 1 ? `<button onclick="App.deleteShift('${s.id}')" class="text-rose-500 hover:text-rose-700 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : '<span class="text-[10px] text-emerald-600 font-bold shrink-0">Active</span>'}
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            </div>
+          </div>
+        `;
+      }
+
+      function initAdminCharts() {
+        const isDark = state.theme === 'dark';
+        const txt = isDark ? '#cbd5e1' : '#475569';
+        const grid = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+
+        const typeData = LEAVE_TYPES.map(t => ({
+          code: t.code,
+          hex: t.hex,
+          days: state.leaves.filter(l => l.type === t.code).reduce((s, l) => s + calcLeaveDays(l), 0)
+        })).filter(x => x.days > 0);
+
+        const c1 = document.getElementById('adm-type-chart');
+        if (c1) {
+          charts.typeChart = new Chart(c1, {
+            type: 'doughnut',
+            data: { labels: typeData.map(x => x.code), datasets: [{ data: typeData.map(x => x.days), backgroundColor: typeData.map(x => x.hex), borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: txt, boxWidth: 10, font: { size: 11 } } } } }
+          });
+        }
+
+        const y = state.calYear, m = state.calMonth;
+        const dim = new Date(y, m + 1, 0).getDate();
+        const labels = [], counts = [];
+        for (let d = 1; d <= dim; d++) {
+          labels.push(String(d));
+          counts.push(getLeavesOnDate(toISO(y, m, d)).length);
+        }
+
+        const c2 = document.getElementById('adm-trend-chart');
+        if (c2) {
+          charts.trendChart = new Chart(c2, {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Staff on Leave', data: counts, backgroundColor: counts.map(v => v >= 2 ? '#dc2626' : '#2563eb'), borderRadius: 5 }] },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: txt, font: { size: 10 } }, grid: { display: false } },
+                y: { beginAtZero: true, ticks: { stepSize: 1, color: txt }, grid: { color: grid } }
+              }
+            }
+          });
+        }
+      }
+
+      // =====================================================================
+      // PUBLIC CONTROLLER (window.App)
+      // =====================================================================
+      window.App = {
+        // Login / Logout
+        togglePassVisibility() {
+          const inp = document.getElementById('login-pass');
+          const eye = document.getElementById('login-eye');
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          eye.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+          lucide.createIcons();
+        },
+        toggleDemoDrawer() {
+          const d = document.getElementById('demo-drawer');
+          const c = document.getElementById('demo-chevron');
+          d.classList.toggle('hidden');
+          c.classList.toggle('rotate-180');
+        },
+        fillDemoLogin(id, pass) {
+          document.getElementById('login-id').value = id;
+          document.getElementById('login-pass').value = pass;
+        },
+        handleLogin(e) {
+          e.preventDefault();
+          const idVal = document.getElementById('login-id').value.trim().toLowerCase();
+          const passVal = document.getElementById('login-pass').value.trim();
+          const user = state.users.find(u => u.empId.toLowerCase() === idVal && u.password === passVal);
+          const err = document.getElementById('login-err');
+          if (!user) {
+            err.textContent = 'Invalid Employee ID / Username or Password.';
+            err.classList.remove('hidden');
+            return;
+          }
+          err.classList.add('hidden');
+          state.currentUserId = user.id;
+          state.activeTab = user.role === 'admin' ? 'admin' : 'calendar';
+          saveState();
+          showToast(`Welcome, ${user.name}!`);
+          render();
+        },
+        logout() {
+          state.currentUserId = null;
+          saveState();
+          render();
+        },
+
+        // Navigation & Theme
+        setTab(tab) { state.activeTab = tab; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+        toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); render(); },
+        goToMarkLeave(iso = TODAY_STR) {
+          state.markStart = iso;
+          state.markEnd = iso;
+          state.activeTab = 'myleaves';
+          saveState();
+          this.closeModal('modal-detail');
+          render();
+        },
+
+        // Calendar Controls
+        shiftMonth(delta) {
+          let m = state.calMonth + delta, y = state.calYear;
+          if (m < 0) { m = 11; y--; }
+          if (m > 11) { m = 0; y++; }
+          state.calMonth = m; state.calYear = y;
+          saveState(); render();
+        },
+        goTodayMonth() {
+          const d = new Date();
+          state.calYear = d.getFullYear(); state.calMonth = d.getMonth();
+          saveState(); render();
+        },
+        setCalShiftFilter(id) { state.calShiftFilter = id; render(); },
+        setCalSearch(v) { state.calSearch = v; render(); },
+        setCalTypeFilter(c) { state.calTypeFilter = c; render(); },
+
+        // Mark Leave
+        selectMarkType(code) {
+          state.markType = code;
+          if (!LEAVE_MAP[code].multiDay) state.markEnd = state.markStart;
+          render();
+        },
+        onMarkDateChange(which, val) {
+          if (which === 'start') {
+            state.markStart = val;
+            if (!LEAVE_MAP[state.markType].multiDay || state.markEnd < val) state.markEnd = val;
+          } else {
+            state.markEnd = val < state.markStart ? state.markStart : val;
+          }
+          render();
+        },
+        handleMarkLeave(e) {
+          e.preventDefault();
+          const u = currentUser();
+          const type = state.markType;
+          const tObj = LEAVE_MAP[type];
+          const startDate = document.getElementById('mk-start').value;
+          const endDate = tObj.multiDay ? document.getElementById('mk-end').value : startDate;
+          const againstEl = document.getElementById('mk-against');
+          const againstDate = againstEl ? againstEl.value : '';
+          const remarks = document.getElementById('mk-remarks').value.trim();
+
+          if (tObj.requiresAgainst && !againstDate) {
+            showToast(`Against Date is strictly required for ${type}`, 'error');
+            return;
+          }
+
+          const overlaps = getOverlapDetails(startDate, endDate, u.id);
+          const hasOverlap = overlaps.length > 0;
+          const overlappedNames = [...new Set(overlaps.map(o => o.userName))];
+          const markedAt = formatNowTimestamp();
+
+          const rec = {
+            id: 'l' + Date.now(),
+            userId: u.id,
+            type,
+            startDate,
+            endDate: endDate < startDate ? startDate : endDate,
+            againstDate,
+            remarks,
+            markedAt,
+            hasOverlap,
+            overlappedWith: overlappedNames
+          };
+
+          state.leaves.unshift(rec);
+
+          if (hasOverlap) {
+            state.notifications.unshift({
+              id: 'n' + Date.now(),
+              read: false,
+              userName: u.name,
+              empId: u.empId,
+              leaveType: type,
+              startDate: rec.startDate,
+              endDate: rec.endDate,
+              overlappedWith: overlappedNames,
+              markedAt
+            });
+            addAudit('Overlap Leave Marked', `${u.name} marked ${type} (${formatDateNice(startDate)}) overlapping ${overlappedNames.join(', ')}`);
+            showToast(`Leave marked! Admin notified of overlap.`, 'info');
+          } else {
+            addAudit('Marked Leave', `${u.name} marked ${type} on ${formatDateNice(startDate)}`);
+            showToast(`${type} leave marked on ${markedAt}`);
+          }
+
+          saveState();
+          render();
+        },
+
+        // Day Detail Modal
+        openDayDetail(iso) {
+          const dow = new Date(iso + 'T00:00:00').getDay();
+          const dayLeaves = getLeavesOnDate(iso);
+          const restStaff = state.users.filter(u => u.restDay === dow && !dayLeaves.some(l => l.userId === u.id));
+
+          document.getElementById('detail-title').textContent = `${DAYS_FULL[dow]}, ${formatDateNice(iso)}`;
+          document.getElementById('detail-subtitle').textContent = `${dayLeaves.length} on leave • ${restStaff.length} on weekly rest`;
+
+          const leavesHtml = dayLeaves.map(l => {
+            const u = getUser(l.userId);
+            const canMod = canModifyLeave(l);
+            return `
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">${u.name} <span class="text-xs font-normal text-slate-400">(${u.empId})</span></div>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                      ${renderLeavePill(l.type, true)}
+                      <span class="text-[11px] text-slate-500">${formatDateNice(l.startDate)}${l.endDate !== l.startDate ? ' → ' + formatDateNice(l.endDate) : ''}</span>
+                    </div>
+                  </div>
+                  ${canMod ? `
+                    <div class="flex gap-1">
+                      ${isAdmin() ? `<button onclick="App.closeModal('modal-detail'); App.openEditLeave('${l.id}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-indigo-600">Edit</button>` : ''}
+                      <button onclick="App.closeModal('modal-detail'); App.confirmDeleteLeave('${l.id}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 text-[11px] font-bold text-rose-600">Delete</button>
+                    </div>
+                  ` : ''}
+                </div>
+                ${l.againstDate ? `<div class="text-xs font-semibold text-amber-700 dark:text-amber-300">Against Date: ${formatDateNice(l.againstDate)}</div>` : ''}
+                ${l.remarks ? `<div class="text-xs text-slate-500 italic">"${l.remarks}"</div>` : ''}
+                <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">Marked on: <strong>${l.markedAt}</strong></div>
+              </div>
+            `;
+          }).join('');
+
+          const restHtml = restStaff.length ? `
+            <div class="p-3.5 rounded-2xl border" style="background:#f0fdfa; border-color:#99f6e4;">
+              <div class="text-xs font-extrabold mb-1.5" style="color:#0f766e;">Weekly Rest Day (${restStaff.length})</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${restStaff.map(u => `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-white border" style="color:#0f766e; border-color:#5eead4;">${u.name}</span>`).join('')}
+              </div>
+            </div>
+          ` : '';
+
+          document.getElementById('detail-body').innerHTML = `
+            ${leavesHtml || '<div class="text-xs text-slate-500 text-center py-3">No leaves marked on this date.</div>'}
+            ${restHtml}
+            <button onclick="App.goToMarkLeave('${iso}')" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-sm min-h-[44px]">+ Mark Leave for ${formatDateNice(iso)}</button>
+          `;
+          this.openModal('modal-detail');
+          lucide.createIcons();
+        },
+
+        // Edit / Admin Add Leave
+        openEditLeave(id) {
+          if (!isAdmin()) return;
+          const l = state.leaves.find(x => x.id === id);
+          if (!l) return;
+          document.getElementById('edit-leave-title').textContent = 'Edit Leave Record';
+          document.getElementById('el-id').value = l.id;
+          document.getElementById('el-user').innerHTML = state.users.map(u => `<option value="${u.id}" ${u.id === l.userId ? 'selected' : ''}>${u.name} (${u.empId})</option>`).join('');
+          document.getElementById('el-type').innerHTML = LEAVE_TYPES.map(t => `<option value="${t.code}" ${t.code === l.type ? 'selected' : ''}>${t.code} — ${t.label}</option>`).join('');
+          document.getElementById('el-start').value = l.startDate;
+          document.getElementById('el-end').value = l.endDate;
+          document.getElementById('el-against').value = l.againstDate || '';
+          document.getElementById('el-remarks').value = l.remarks || '';
+          this.onEditLeaveTypeChange();
+          this.openModal('modal-edit-leave');
+        },
+        openAdminAddLeave() {
+          if (!isAdmin()) return;
+          document.getElementById('edit-leave-title').textContent = 'Mark Leave for Staff';
+          document.getElementById('el-id').value = 'NEW';
+          document.getElementById('el-user').innerHTML = state.users.map(u => `<option value="${u.id}">${u.name} (${u.empId})</option>`).join('');
+          document.getElementById('el-type').innerHTML = LEAVE_TYPES.map(t => `<option value="${t.code}">${t.code} — ${t.label}</option>`).join('');
+          document.getElementById('el-start').value = TODAY_STR;
+          document.getElementById('el-end').value = TODAY_STR;
+          document.getElementById('el-against').value = '';
+          document.getElementById('el-remarks').value = '';
+          this.onEditLeaveTypeChange();
+          this.openModal('modal-edit-leave');
+        },
+        onEditLeaveTypeChange() {
+          const t = LEAVE_MAP[document.getElementById('el-type').value];
+          const wrap = document.getElementById('el-against-wrap');
+          const inp = document.getElementById('el-against');
+          wrap.classList.toggle('hidden', !(t && t.requiresAgainst));
+          inp.required = !!(t && t.requiresAgainst);
+        },
+        syncEditEndDate() {
+          const s = document.getElementById('el-start').value;
+          const e = document.getElementById('el-end');
+          if (e.value < s) e.value = s;
+        },
+        handleSaveEditLeave(e) {
+          e.preventDefault();
+          const id = document.getElementById('el-id').value;
+          const userId = document.getElementById('el-user').value;
+          const type = document.getElementById('el-type').value;
+          const startDate = document.getElementById('el-start').value;
+          const endDate = document.getElementById('el-end').value;
+          const againstDate = document.getElementById('el-against').value;
+          const remarks = document.getElementById('el-remarks').value.trim();
+
+          if (LEAVE_MAP[type].requiresAgainst && !againstDate) {
+            showToast(`Against Date required for ${type}`, 'error');
+            return;
+          }
+
+          if (id === 'NEW') {
+            state.leaves.unshift({ id: 'l' + Date.now(), userId, type, startDate, endDate: endDate < startDate ? startDate : endDate, againstDate, remarks, markedAt: formatNowTimestamp(), hasOverlap: false, overlappedWith: [] });
+            addAudit('Admin Added Leave', `${getUser(userId).name} — ${type} (${formatDateNice(startDate)})`);
+          } else {
+            const rec = state.leaves.find(x => x.id === id);
+            if (rec) {
+              rec.userId = userId; rec.type = type; rec.startDate = startDate;
+              rec.endDate = endDate < startDate ? startDate : endDate;
+              rec.againstDate = againstDate; rec.remarks = remarks;
+              addAudit('Admin Edited Leave', `${getUser(userId).name} — ${type}`);
+            }
+          }
+          saveState();
+          this.closeModal('modal-edit-leave');
+          showToast('Leave record saved');
+          render();
+        },
+        confirmDeleteLeave(id) {
+          const l = state.leaves.find(x => x.id === id);
+          if (!l || !canModifyLeave(l)) return;
+          this.openConfirm('Delete Leave?', `Remove ${getUser(l.userId).name}'s ${l.type} leave on ${formatDateNice(l.startDate)}?`, () => {
+            state.leaves = state.leaves.filter(x => x.id !== id);
+            addAudit('Deleted Leave', `${getUser(l.userId).name} — ${l.type}`);
+            saveState();
+            showToast('Leave removed', 'info');
+            render();
+          });
+        },
+
+        // Tracker Controls
+        setTrackerSearch(v) { state.trackerSearch = v; render(); },
+        setTrackerShift(id) { state.trackerShiftFilter = id; render(); },
+        toggleTrackerSort() { state.trackerSort = state.trackerSort === 'desc' ? 'asc' : 'desc'; render(); },
+
+        // Notifications
+        openNotificationsModal() {
+          if (!isAdmin()) return;
+          const body = document.getElementById('notif-modal-body');
+          body.innerHTML = state.notifications.length ? `
+            <div class="flex justify-end gap-2 mb-1">
+              <button onclick="App.markAllNotifsRead(); App.openNotificationsModal()" class="text-xs font-bold text-indigo-600">Mark all read</button>
+              <button onclick="App.clearAllNotifs(); App.closeModal('modal-notifications')" class="text-xs font-bold text-rose-600">Clear all</button>
+            </div>
+            ${state.notifications.map(n => `
+              <div class="p-3 rounded-xl border ${n.read ? 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900'} text-xs space-y-1">
+                <div class="font-bold text-slate-900 dark:text-white">${n.userName} (${n.empId}) ${renderLeavePill(n.leaveType, true)}</div>
+                <div class="text-slate-600 dark:text-slate-300">Dates: ${formatDateNice(n.startDate)}${n.endDate !== n.startDate ? ' → ' + formatDateNice(n.endDate) : ''}</div>
+                <div class="text-slate-500">Overlapped with: <strong>${n.overlappedWith.join(', ')}</strong></div>
+                <div class="text-[10px] text-slate-400">Marked: ${n.markedAt}</div>
+              </div>
+            `).join('')}
+          ` : `<div class="text-center text-xs text-slate-400 py-6">No overlap alerts.</div>`;
+          this.openModal('modal-notifications');
+        },
+        markNotifRead(id) {
+          const n = state.notifications.find(x => x.id === id);
+          if (n) n.read = true;
+          saveState(); render();
+        },
+        markAllNotifsRead() {
+          state.notifications.forEach(n => n.read = true);
+          saveState(); render();
+        },
+        clearAllNotifs() {
+          state.notifications = [];
+          saveState(); render();
+        },
+
+        // Account Management (Admin)
+        openAccountModal(uid = null) {
+          if (!isAdmin()) return;
+          const u = uid ? getUser(uid) : null;
+          document.getElementById('acc-modal-title').textContent = u ? 'Edit Staff Account' : 'Create New Account';
+          document.getElementById('acc-id').value = u ? u.id : 'NEW';
+          document.getElementById('acc-name').value = u ? u.name : '';
+          document.getElementById('acc-empid').value = u ? u.empId : `FS-${101 + state.users.length}`;
+          document.getElementById('acc-pass').value = u ? u.password : '1234';
+          document.getElementById('acc-rest').value = u ? u.restDay : 0;
+          document.getElementById('acc-role').value = u ? u.role : 'operator';
+          const shSel = document.getElementById('acc-shift');
+          shSel.innerHTML = state.shifts.map(s => `<option value="${s.id}" ${u && u.shiftId === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
+          document.getElementById('acc-shift-wrap').classList.toggle('hidden', !hasMultipleShifts());
+          this.openModal('modal-account');
+        },
+        handleSaveAccount(e) {
+          e.preventDefault();
+          const id = document.getElementById('acc-id').value;
+          const name = document.getElementById('acc-name').value.trim();
+          const empId = document.getElementById('acc-empid').value.trim();
+          const password = document.getElementById('acc-pass').value.trim();
+          const restDay = Number(document.getElementById('acc-rest').value);
+          const role = document.getElementById('acc-role').value;
+          const shiftId = document.getElementById('acc-shift').value || state.shifts[0].id;
+
+          if (id === 'NEW') {
+            if (state.users.some(x => x.empId.toLowerCase() === empId.toLowerCase())) {
+              showToast('Employee ID already exists!', 'error');
+              return;
+            }
+            state.users.push({ id: 'u' + Date.now(), empId, name, role, password, shiftId, restDay });
+            addAudit('Created Account', `${name} (${empId})`);
+            showToast(`Account created for ${name}`);
+          } else {
+            const u = getUser(id);
+            u.name = name; u.empId = empId; u.password = password; u.restDay = restDay; u.role = role; u.shiftId = shiftId;
+            addAudit('Updated Account', `${name} (${empId})`);
+            showToast(`Updated ${name}`);
+          }
+          saveState();
+          this.closeModal('modal-account');
+          render();
+        },
+        confirmDeleteAccount(uid) {
+          if (!isAdmin() || uid === state.currentUserId) return;
+          const u = getUser(uid);
+          this.openConfirm('Delete Account?', `Permanently delete ${u.name} (${u.empId})? Their past leave records will remain unless purged.`, () => {
+            state.users = state.users.filter(x => x.id !== uid);
+            addAudit('Deleted Account', `${u.name} (${u.empId})`);
+            saveState();
+            showToast(`${u.name} deleted`, 'info');
+            render();
+          });
+        },
+
+        // Shift Manager
+        handleAddShift(e) {
+          e.preventDefault();
+          const name = document.getElementById('new-shift-name').value.trim();
+          if (!name) return;
+          state.shifts.push({ id: 'sh' + Date.now(), name });
+          addAudit('Added Shift', name);
+          saveState();
+          showToast(`Shift "${name}" added`);
+          render();
+        },
+        renameShift(id, newName) {
+          const s = state.shifts.find(x => x.id === id);
+          if (s && newName.trim()) { s.name = newName.trim(); saveState(); showToast('Shift renamed'); }
+        },
+        deleteShift(id) {
+          if (state.shifts.length <= 1) return;
+          state.shifts = state.shifts.filter(x => x.id !== id);
+          state.users.forEach(u => { if (u.shiftId === id) u.shiftId = state.shifts[0].id; });
+          saveState(); render();
+        },
+
+        // Storage & Date-Range Export / Delete
+        toggleTestStorageBanner() { state.testStorageBanner = !state.testStorageBanner; saveState(); render(); },
+        setPurgeRange(which, val) {
+          if (which === 'from') state.purgeFrom = val;
+          else state.purgeTo = val;
+          saveState(); render();
+        },
+        setPurgePreset(preset) {
+          const d = new Date();
+          if (preset === 'lastMonth') {
+            const first = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+            const last = new Date(d.getFullYear(), d.getMonth(), 0);
+            state.purgeFrom = toISO(first.getFullYear(), first.getMonth(), first.getDate());
+            state.purgeTo = toISO(last.getFullYear(), last.getMonth(), last.getDate());
+          } else if (preset === 'currMonth') {
+            const first = new Date(d.getFullYear(), d.getMonth(), 1);
+            const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+            state.purgeFrom = toISO(first.getFullYear(), first.getMonth(), first.getDate());
+            state.purgeTo = toISO(last.getFullYear(), last.getMonth(), last.getDate());
+          } else if (preset === 'older30') {
+            state.purgeFrom = '2020-01-01';
+            state.purgeTo = addDaysISO(TODAY_STR, -30);
+          } else {
+            state.purgeFrom = '2020-01-01';
+            state.purgeTo = '2035-12-31';
+          }
+          saveState(); render();
+        },
+        exportRangeCSV() {
+          const recs = state.leaves.filter(l => l.startDate >= state.purgeFrom && l.startDate <= state.purgeTo);
+          if (!recs.length) {
+            showToast('No records in selected date range to export.', 'error');
+            return;
+          }
+          const headers = ['Emp ID', 'Name', 'Shift', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Against Date', 'Marked Timestamp', 'Overlap Status', 'Remarks'];
+          const rows = recs.map(l => {
+            const u = getUser(l.userId);
+            return [
+              u.empId, u.name, getShiftName(u.shiftId), l.type, l.startDate, l.endDate,
+              calcLeaveDays(l), l.againstDate || '', l.markedAt,
+              l.hasOverlap ? `Overlap (${(l.overlappedWith || []).join('; ')})` : 'No Overlap',
+              (l.remarks || '').replace(/"/g, '""')
+            ].map(v => `"${v}"`).join(',');
+          });
+          const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `FireServices_Leaves_${state.purgeFrom}_to_${state.purgeTo}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+
+          state.lastExportAt = formatNowTimestamp();
+          addAudit('Exported CSV', `${recs.length} records (${state.purgeFrom} to ${state.purgeTo})`);
+          saveState();
+          showToast(`Exported ${recs.length} records to Excel/CSV`);
+          render();
+        },
+        confirmPurgeRange() {
+          const recs = state.leaves.filter(l => l.startDate >= state.purgeFrom && l.startDate <= state.purgeTo);
+          if (!recs.length) {
+            showToast('No records in selected date range to delete.', 'error');
+            return;
+          }
+          this.openConfirm(
+            `Permanently Delete ${recs.length} Records?`,
+            `This will permanently delete ${recs.length} leave records between ${formatDateNice(state.purgeFrom)} and ${formatDateNice(state.purgeTo)} from the database. Make sure you have exported them to CSV first!`,
+            async () => {
+              const ids = recs.map(r => r.id);
+              await AppStorage.deleteLeavesFromDB(ids);
+              state.leaves = state.leaves.filter(l => !ids.includes(l.id));
+              addAudit('Database Purge', `Permanently deleted ${ids.length} records (${state.purgeFrom} to ${state.purgeTo})`);
+              saveState();
+              showToast(`Deleted ${ids.length} records from database`, 'info');
+              render();
+            }
+          );
+        },
+
+        // Modal Utilities
+        openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); },
+        closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); },
+        openConfirm(title, msg, onOk) {
+          document.getElementById('confirm-title').textContent = title;
+          document.getElementById('confirm-msg').textContent = msg;
+          confirmCb = onOk;
+          document.getElementById('confirm-ok').onclick = () => {
+            this.closeModal('modal-confirm');
+            if (confirmCb) confirmCb();
+          };
+          this.openModal('modal-confirm');
+        }
+      };
+
+      // Close modals on backdrop click
+      ['modal-detail', 'modal-notifications', 'modal-edit-leave', 'modal-account', 'modal-confirm'].forEach(id => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) App.closeModal(id);
+        });
+      });
+
+      // Boot
+      render();
+    })();
+  </script>
+</body>
+</html>
