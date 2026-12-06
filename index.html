@@ -18,6 +18,11 @@
     };
   </script>
 
+  <!-- Firebase Authentication + Cloud Firestore (compat SDK for this standalone app) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <!-- Chart.js & Lucide Icons via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -169,32 +174,7 @@
           </button>
         </form>
 
-        <!-- Collapsible Demo Credentials Drawer -->
-        <div class="mt-5 pt-4 border-t border-slate-800">
-          <button type="button" onclick="App.toggleDemoDrawer()" class="w-full flex items-center justify-between text-xs font-semibold text-slate-400 hover:text-slate-200 transition py-1">
-            <span class="flex items-center gap-1.5">
-              <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
-              Demo Login Credentials
-            </span>
-            <i id="demo-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
-          </button>
-          <div id="demo-drawer" class="hidden mt-3 space-y-2 text-xs">
-            <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between gap-2">
-              <div>
-                <div class="font-bold text-amber-300">Station Admin</div>
-                <div class="text-slate-400 text-[11px]">ID: <code class="text-white">admin</code> &bull; Pass: <code class="text-white">fire@2026</code></div>
-              </div>
-              <button type="button" onclick="App.fillDemoLogin('admin','fire@2026')" class="px-2.5 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-[11px] font-bold">Fill</button>
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between gap-2">
-              <div>
-                <div class="font-bold text-sky-300">Fire Staff (16 Accounts)</div>
-                <div class="text-slate-400 text-[11px]">ID: <code class="text-white">FS-101</code> to <code class="text-white">FS-116</code> &bull; Pass: <code class="text-white">1234</code></div>
-              </div>
-              <button type="button" onclick="App.fillDemoLogin('FS-101','1234')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold">Fill</button>
-            </div>
-          </div>
-        </div>
+
       </div>
     </div>
   </div>
@@ -444,8 +424,8 @@
             <input id="acc-empid" type="text" required placeholder="FS-117" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password</label>
-            <input id="acc-pass" type="text" required placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Initial Password (new accounts only)</label>
+            <input id="acc-pass" type="password" minlength="6" required placeholder="At least 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -462,10 +442,9 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Role</label>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Account Type</label>
             <select id="acc-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm min-h-[44px]">
-              <option value="operator">Operator</option>
-              <option value="admin">Admin</option>
+              <option value="operator">Staff</option>
             </select>
           </div>
         </div>
@@ -511,69 +490,180 @@
       'use strict';
 
       // =====================================================================
-      // FIREBASE-READY DATA LAYER (AppStorage)
-      // To connect to live Firebase Firestore (100% Free Spark Plan):
-      // 1. Add Firebase compat scripts in <head> (firebase-app-compat.js & firebase-firestore-compat.js)
-      // 2. Paste your Firebase config below and set USE_FIREBASE = true
+      // FIREBASE AUTH + REAL-TIME FIRESTORE DATA LAYER
       // =====================================================================
-      const USE_FIREBASE = false;
       const FIREBASE_CONFIG = {
-        apiKey: "YOUR_API_KEY",
-        authDomain: "YOUR_PROJECT.firebaseapp.com",
-        projectId: "YOUR_PROJECT_ID",
-        storageBucket: "YOUR_PROJECT.appspot.com",
-        messagingSenderId: "YOUR_SENDER_ID",
-        appId: "YOUR_APP_ID"
+        apiKey: "AIzaSyCK79wCNhaCk7wXZtkGXg6ohJCkTMZMPVA",
+        authDomain: "fs11bestshift.firebaseapp.com",
+        projectId: "fs11bestshift",
+        storageBucket: "fs11bestshift.firebasestorage.app",
+        messagingSenderId: "781398689352",
+        appId: "1:781398689352:web:24b5514f61a8eb77203a7d",
+        measurementId: "G-RW1VG0DRZR"
       };
-
+      const ADMIN_UID = "R7yKtnF9gpYYKrjTqTFaCxxGI9A2";
+      const AUTH_EMAIL_DOMAIN = "@fs11bestshift.firebaseapp.com";
       const STORAGE_KEY = 'fire_services_roster_v1';
-      const MAX_DEMO_BYTES = 250000; // 250 KB visual capacity bar for demo storage monitor
+      const MAX_DEMO_BYTES = 250000;
 
       const AppStorage = {
-        db: null,
+        app: null, auth: null, db: null, user: null,
+        unsubscribers: [], lastData: {}, readyCollections: new Set(),
+        ready: false, syncQueue: Promise.resolve(), authStarted: false,
         init() {
-          if (USE_FIREBASE && window.firebase) {
-            if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-            this.db = firebase.firestore();
-          }
+          if (!window.firebase) throw new Error('Firebase SDK failed to load. Check your internet connection.');
+          this.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+          this.auth = this.app.auth();
+          this.db = this.app.firestore();
         },
-        loadLocal() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) return JSON.parse(raw);
-          } catch (e) {
-            console.warn('Storage parse error:', e);
-          }
-          return null;
+        employeeEmail(empId) {
+          const safe = String(empId || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+          if (!safe) throw new Error('Enter a valid Employee ID.');
+          return safe + AUTH_EMAIL_DOMAIN;
+        },
+        async signIn(empId, password) {
+          return this.auth.signInWithEmailAndPassword(this.employeeEmail(empId), password);
+        },
+        async signOut() { return this.auth.signOut(); },
+        startAuthListener() {
+          if (this.authStarted) return;
+          this.authStarted = true;
+          this.auth.onAuthStateChanged(async (user) => {
+            this.stopRealtime();
+            this.user = user || null;
+            this.isAdminUser = !!(user && user.uid === ADMIN_UID);
+            state.currentUserId = null;
+            state.users = []; state.leaves = []; state.shifts = [];
+            state.notifications = []; state.auditLog = [];
+            if (!user) { render(); return; }
+            try {
+              const profileRef = this.db.collection('profiles').doc(user.uid);
+              let profile = await profileRef.get();
+              if (!profile.exists && user.uid === ADMIN_UID) {
+                await profileRef.set({ id: user.uid, empId: 'admin', name: 'Station Admin', role: 'admin', shiftId: 'sh1', restDay: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                profile = await profileRef.get();
+              }
+              if (!profile.exists) {
+                await this.auth.signOut();
+                throw new Error('This login is not registered by the station administrator.');
+              }
+              if (profile.data().active === false) {
+                await this.auth.signOut();
+                throw new Error('This staff account has been deactivated. Contact the station administrator.');
+              }
+              state.currentUserId = user.uid;
+              this.isAdminUser = profile.data().role === 'admin' && user.uid === ADMIN_UID;
+              state.activeTab = this.isAdminUser ? 'admin' : 'calendar';
+              this.attachRealtime();
+              render();
+            } catch (err) {
+              console.error('Account initialization failed:', err);
+              const errBox = document.getElementById('login-err');
+              if (errBox) { errBox.textContent = err.message || 'Could not load your account.'; errBox.classList.remove('hidden'); }
+              if (this.auth.currentUser && this.auth.currentUser.uid !== ADMIN_UID) await this.auth.signOut().catch(()=>{});
+              render();
+            }
+          });
+        },
+        stopRealtime() {
+          this.unsubscribers.forEach(fn => { try { fn(); } catch (_) {} });
+          this.unsubscribers = []; this.lastData = {}; this.readyCollections.clear(); this.ready = false;
+        },
+        attachRealtime() {
+          const collections = [
+            ['profiles', 'users'], ['leaves', 'leaves'], ['shifts', 'shifts'],
+            ...(this.isAdminUser ? [['notifications', 'notifications'], ['auditLogs', 'auditLog']] : [])
+          ];
+          collections.forEach(([collection, key]) => {
+            const unsub = this.db.collection(collection).onSnapshot(snapshot => {
+              const rows = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+              state[key] = rows;
+              this.lastData[collection] = rows.map(row => JSON.parse(JSON.stringify(row)));
+              this.readyCollections.add(collection);
+              if (collection === 'shifts' && rows.length === 0 && state.currentUserId === ADMIN_UID) {
+                this.db.collection('shifts').doc('sh1').set({ id: 'sh1', name: 'Main Shift' }).catch(console.error);
+              }
+              if (this.readyCollections.size === collections.length) this.ready = true;
+              if (state.currentUserId) {
+                const signedInProfile = state.users.find(u => u.id === state.currentUserId);
+                if (!signedInProfile || signedInProfile.active === false) {
+                  if (state.currentUserId !== ADMIN_UID) this.auth.signOut().catch(console.error);
+                  return;
+                }
+              }
+              render();
+            }, err => {
+              console.error('Firestore listener error:', collection, err);
+              showToast('Database sync error: ' + err.message, 'error');
+            });
+            this.unsubscribers.push(unsub);
+          });
         },
         saveLocal(data) {
+          // Only local display preferences are cached. Operational records live in Firestore.
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: data.theme || 'light' })); } catch (_) {}
+          this.syncChanges(data);
+        },
+        syncChanges(data) {
+          if (!this.user || !this.ready) return;
+          const mapping = [
+            ['profiles', 'users'], ['leaves', 'leaves'], ['shifts', 'shifts'],
+            ['notifications', 'notifications'], ['auditLogs', 'auditLog']
+          ];
+          this.syncQueue = this.syncQueue.then(async () => {
+            for (const [collection, key] of mapping) {
+              const before = this.lastData[collection] || [];
+              const after = data[key] || [];
+              const beforeMap = new Map(before.map(x => [x.id, x]));
+              const afterMap = new Map(after.map(x => [x.id, x]));
+              for (const [id, item] of afterMap) {
+                const old = beforeMap.get(id);
+                if (!old || JSON.stringify(old) !== JSON.stringify(item)) {
+                  const clean = { ...item }; delete clean.id;
+                  await this.db.collection(collection).doc(id).set(clean);
+                  beforeMap.set(id, item);
+                }
+              }
+              for (const id of beforeMap.keys()) {
+                if (!afterMap.has(id)) { await this.db.collection(collection).doc(id).delete(); beforeMap.delete(id); }
+              }
+              this.lastData[collection] = [...afterMap.values()].map(row => JSON.parse(JSON.stringify(row)));
+            }
+          }).catch(err => {
+            console.error('Firestore save failed:', err);
+            showToast('Could not sync changes: ' + err.message, 'error');
+          });
+        },
+        async createStaffAccount(profile, password) {
+          const secondaryName = 'staff-provision-' + Date.now();
+          const secondaryApp = firebase.initializeApp(FIREBASE_CONFIG, secondaryName);
+          const secondaryAuth = secondaryApp.auth();
+          let createdUser = null;
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          } catch (e) {
-            console.warn('Storage save error:', e);
-          }
-          // When USE_FIREBASE = true, syncs state snapshot to Firestore document
-          if (USE_FIREBASE && this.db) {
-            this.db.collection('roster_app').doc('state').set(data).catch(console.error);
-          }
-        },
-        async deleteLeavesFromDB(idsToDelete) {
-          // Hook for permanent deletion in Firestore batch when USE_FIREBASE = true
-          if (USE_FIREBASE && this.db && idsToDelete.length) {
-            const batch = this.db.batch();
-            idsToDelete.forEach(id => batch.delete(this.db.collection('leaves').doc(id)));
-            await batch.commit();
+            const credential = await secondaryAuth.createUserWithEmailAndPassword(this.employeeEmail(profile.empId), password);
+            createdUser = credential.user;
+            const uid = createdUser.uid;
+            await this.db.collection('profiles').doc(uid).set({ ...profile, id: uid, role: 'operator', active: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            return uid;
+          } catch (err) {
+            if (createdUser) await createdUser.delete().catch(()=>{});
+            throw err;
+          } finally {
+            await secondaryAuth.signOut().catch(()=>{});
+            await secondaryApp.delete().catch(()=>{});
           }
         },
+        async updateProfile(uid, profile) {
+          const clean = { ...profile, id: uid }; delete clean.password;
+          await this.db.collection('profiles').doc(uid).set(clean, { merge: true });
+        },
+        async deleteProfile(uid) { await this.db.collection('profiles').doc(uid).delete(); },
+        async deleteLeavesFromDB(ids) { /* Deletions are synchronized by saveState() after the in-memory list changes. */ },
         getEstimatedBytes(data) {
-          try {
-            return new Blob([JSON.stringify(data)]).size;
-          } catch {
-            return JSON.stringify(data).length;
-          }
+          try { return new Blob([JSON.stringify(data)]).size; }
+          catch { return JSON.stringify(data).length; }
         }
       };
-
       AppStorage.init();
 
       // =====================================================================
@@ -606,7 +696,7 @@
       const LEAVE_MAP = Object.fromEntries(LEAVE_TYPES.map(t => [t.code, t]));
 
       // =====================================================================
-      // SEED DATA (1 Admin + 16 Fire Staff + Sample Leaves + Overlap Alert)
+      // EMPTY STARTING STATE — staff, shifts and leave records are loaded from Firestore
       // =====================================================================
       function addDaysISO(baseIso, delta) {
         const d = new Date(baseIso + 'T00:00:00');
@@ -616,102 +706,20 @@
 
       function createSeedState() {
         const now = new Date();
-        const shifts = [{ id: 'sh1', name: 'Main Shift' }];
-
-        const users = [
-          { id: 'u_admin', empId: 'admin',  name: 'Station Admin',  role: 'admin',    password: 'fire@2026', shiftId: 'sh1', restDay: 0 },
-          { id: 'u1',      empId: 'FS-101', name: 'Rajesh Kumar',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 1 },
-          { id: 'u2',      empId: 'FS-102', name: 'Vikram Rana',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 2 },
-          { id: 'u3',      empId: 'FS-103', name: 'Amit Sharma',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 3 },
-          { id: 'u4',      empId: 'FS-104', name: 'Deepak Yadav',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 4 },
-          { id: 'u5',      empId: 'FS-105', name: 'Suresh Verma',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 5 },
-          { id: 'u6',      empId: 'FS-106', name: 'Manoj Chauhan',  role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 6 },
-          { id: 'u7',      empId: 'FS-107', name: 'Pradeep Gill',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 0 },
-          { id: 'u8',      empId: 'FS-108', name: 'Sandeep Malik',  role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 1 },
-          { id: 'u9',      empId: 'FS-109', name: 'Rohit Thakur',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 2 },
-          { id: 'u10',     empId: 'FS-110', name: 'Naveen Joshi',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 3 },
-          { id: 'u11',     empId: 'FS-111', name: 'Anil Negi',      role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 4 },
-          { id: 'u12',     empId: 'FS-112', name: 'Harish Rawat',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 5 },
-          { id: 'u13',     empId: 'FS-113', name: 'Gaurav Tiwari',  role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 6 },
-          { id: 'u14',     empId: 'FS-114', name: 'Rakesh Nair',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 0 },
-          { id: 'u15',     empId: 'FS-115', name: 'Sunil Bisht',    role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 1 },
-          { id: 'u16',     empId: 'FS-116', name: 'Pankaj Saini',   role: 'operator', password: '1234',      shiftId: 'sh1', restDay: 2 }
-        ];
-
-        const leaves = [
-          { id: 'l1',  userId: 'u1',  type: 'CL',      startDate: TODAY_STR,             endDate: addDaysISO(TODAY_STR, 1),  againstDate: '',                       remarks: 'Family function',             markedAt: '02 Dec 2026, 09:15:22 AM', hasOverlap: false, overlappedWith: [] },
-          { id: 'l2',  userId: 'u3',  type: 'DDR',     startDate: TODAY_STR,             endDate: TODAY_STR,                 againstDate: addDaysISO(TODAY_STR, -5), remarks: 'Against extra night duty',    markedAt: '03 Dec 2026, 06:40:10 PM', hasOverlap: true,  overlappedWith: ['Rajesh Kumar'] },
-          { id: 'l3',  userId: 'u2',  type: 'EL',      startDate: addDaysISO(TODAY_STR, 2), endDate: addDaysISO(TODAY_STR, 5), againstDate: '',                       remarks: 'Annual hometown visit',       markedAt: '28 Nov 2026, 11:20:05 AM', hasOverlap: false, overlappedWith: [] },
-          { id: 'l4',  userId: 'u4',  type: 'ML',      startDate: addDaysISO(TODAY_STR, -3), endDate: addDaysISO(TODAY_STR, -1), againstDate: '',                     remarks: 'Fever & rest',                markedAt: '03 Dec 2026, 07:45:18 AM', hasOverlap: false, overlappedWith: [] },
-          { id: 'l5',  userId: 'u5',  type: 'PL',      startDate: addDaysISO(TODAY_STR, 6), endDate: addDaysISO(TODAY_STR, 9), againstDate: '',                       remarks: 'Privilege leave',             markedAt: '25 Nov 2026, 04:12:44 PM', hasOverlap: false, overlappedWith: [] },
-          { id: 'l6',  userId: 'u6',  type: 'HD',      startDate: addDaysISO(TODAY_STR, 3), endDate: addDaysISO(TODAY_STR, 3), againstDate: '',                       remarks: 'Bank work',                   markedAt: '04 Dec 2026, 10:05:31 AM', hasOverlap: true,  overlappedWith: ['Vikram Rana'] },
-          { id: 'l7',  userId: 'u7',  type: 'SL',      startDate: addDaysISO(TODAY_STR, 4), endDate: addDaysISO(TODAY_STR, 4), againstDate: '',                       remarks: 'School PTM',                  markedAt: '05 Dec 2026, 01:22:09 PM', hasOverlap: true,  overlappedWith: ['Vikram Rana'] },
-          { id: 'l8',  userId: 'u8',  type: 'HD(ddr)', startDate: addDaysISO(TODAY_STR, 5), endDate: addDaysISO(TODAY_STR, 5), againstDate: addDaysISO(TODAY_STR, -4), remarks: 'Second half off',           markedAt: '05 Dec 2026, 03:18:55 PM', hasOverlap: true,  overlappedWith: ['Vikram Rana'] },
-          { id: 'l9',  userId: 'u9',  type: 'SL(ddr)', startDate: addDaysISO(TODAY_STR, 7), endDate: addDaysISO(TODAY_STR, 7), againstDate: addDaysISO(TODAY_STR, -2), remarks: 'Short morning errand',      markedAt: '05 Dec 2026, 05:44:12 PM', hasOverlap: true,  overlappedWith: ['Suresh Verma'] },
-          { id: 'l10', userId: 'u10', type: 'CR',      startDate: addDaysISO(TODAY_STR, 8), endDate: addDaysISO(TODAY_STR, 8), againstDate: addDaysISO(TODAY_STR, -6), remarks: 'Holiday duty comp rest',    markedAt: '05 Dec 2026, 08:11:30 PM', hasOverlap: true,  overlappedWith: ['Suresh Verma'] },
-          { id: 'l11', userId: 'u11', type: 'SpL',     startDate: addDaysISO(TODAY_STR, 10), endDate: addDaysISO(TODAY_STR, 11), againstDate: '',                     remarks: 'Fire safety seminar',         markedAt: '01 Dec 2026, 02:30:00 PM', hasOverlap: false, overlappedWith: [] },
-          { id: 'l12', userId: 'u12', type: 'CL',      startDate: addDaysISO(TODAY_STR, 12), endDate: addDaysISO(TODAY_STR, 12), againstDate: '',                     remarks: 'Personal work',               markedAt: '04 Dec 2026, 09:05:14 AM', hasOverlap: false, overlappedWith: [] }
-        ];
-
-        const notifications = [
-          {
-            id: 'n1',
-            read: false,
-            userName: 'Amit Sharma',
-            empId: 'FS-103',
-            leaveType: 'DDR',
-            startDate: TODAY_STR,
-            endDate: TODAY_STR,
-            overlappedWith: ['Rajesh Kumar'],
-            markedAt: '03 Dec 2026, 06:40:10 PM'
-          },
-          {
-            id: 'n2',
-            read: false,
-            userName: 'Sandeep Malik',
-            empId: 'FS-108',
-            leaveType: 'HD(ddr)',
-            startDate: addDaysISO(TODAY_STR, 5),
-            endDate: addDaysISO(TODAY_STR, 5),
-            overlappedWith: ['Vikram Rana'],
-            markedAt: '05 Dec 2026, 03:18:55 PM'
-          }
-        ];
-
-        const auditLog = [
-          { id: 'a1', timestamp: '05 Dec 2026, 08:11:30 PM', actor: 'Naveen Joshi',  action: 'Marked Leave', details: `CR on ${formatDateNice(addDaysISO(TODAY_STR, 8))}` },
-          { id: 'a2', timestamp: '05 Dec 2026, 03:18:55 PM', actor: 'Sandeep Malik', action: 'Overlap Leave', details: `HD(ddr) overlapped with Vikram Rana` }
-        ];
-
         return {
-          shifts,
-          users,
-          leaves,
-          notifications,
-          auditLog,
-          currentUserId: null, // Starts at Login Gate
-          activeTab: 'calendar',
-          theme: 'light',
-          calYear: now.getFullYear(),
-          calMonth: now.getMonth(),
-          calShiftFilter: 'ALL',
-          calSearch: '',
-          calTypeFilter: 'ALL',
-          trackerShiftFilter: 'ALL',
-          trackerSearch: '',
-          trackerSort: 'desc',
-          markType: 'CL',
-          markStart: TODAY_STR,
-          markEnd: TODAY_STR,
-          storageThreshold: 75,
-          testStorageBanner: false,
-          lastExportAt: null,
-          purgeFrom: addDaysISO(TODAY_STR, -30),
-          purgeTo: TODAY_STR
+          shifts: [], users: [], leaves: [], notifications: [], auditLog: [],
+          currentUserId: null, activeTab: 'calendar', theme: 'light',
+          calYear: now.getFullYear(), calMonth: now.getMonth(),
+          calShiftFilter: 'ALL', calSearch: '', calTypeFilter: 'ALL',
+          trackerShiftFilter: 'ALL', trackerSearch: '', trackerSort: 'desc',
+          markType: 'CL', markStart: TODAY_STR, markEnd: TODAY_STR,
+          storageThreshold: 75, testStorageBanner: false, lastExportAt: null,
+          purgeFrom: addDaysISO(TODAY_STR, -30), purgeTo: TODAY_STR
         };
       }
 
-      let state = AppStorage.loadLocal() || createSeedState();
+      let state = createSeedState();
+      try { const prefs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); if (prefs.theme) state.theme = prefs.theme; } catch (_) {}
       let charts = { typeChart: null, trendChart: null };
       let confirmCb = null;
 
@@ -817,7 +825,6 @@
           action,
           details
         });
-        if (state.auditLog.length > 100) state.auditLog.pop();
       }
 
       function showToast(msg, type = 'success') {
@@ -1616,12 +1623,13 @@
                           <span>${u.name}</span>
                           <span class="text-[10px] font-normal text-slate-400">(${u.empId})</span>
                           ${u.role === 'admin' ? '<span class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[9px] font-extrabold uppercase">Admin</span>' : ''}
+                          ${u.active === false ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-extrabold uppercase">Inactive</span>' : ''}
                         </div>
-                        <div class="text-[10px] text-slate-500">Rest: <strong>${DAYS_FULL[u.restDay]}</strong> &bull; Pass: <code>${u.password}</code>${hasMultipleShifts() ? ' • ' + getShiftName(u.shiftId) : ''}</div>
+                        <div class="text-[10px] text-slate-500">Rest: <strong>${DAYS_FULL[u.restDay]}</strong>${hasMultipleShifts() ? ' • ' + getShiftName(u.shiftId) : ''}</div>
                       </div>
                       <div class="flex items-center gap-1 shrink-0">
                         <button onclick="App.openAccountModal('${u.id}')" title="Edit Account" class="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                        ${u.id !== state.currentUserId ? `<button onclick="App.confirmDeleteAccount('${u.id}')" title="Delete Account" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                        ${u.id !== state.currentUserId ? `<button onclick="App.confirmDeleteAccount('${u.id}')" title="${u.active === false ? 'Reactivate Account' : 'Deactivate Account'}" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"><i data-lucide="${u.active === false ? 'user-check' : 'user-x'}" class="w-3.5 h-3.5"></i></button>` : ''}
                       </div>
                     </div>
                   `).join('')}
@@ -1710,39 +1718,16 @@
           eye.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
           lucide.createIcons();
         },
-        toggleDemoDrawer() {
-          const d = document.getElementById('demo-drawer');
-          const c = document.getElementById('demo-chevron');
-          d.classList.toggle('hidden');
-          c.classList.toggle('rotate-180');
-        },
-        fillDemoLogin(id, pass) {
-          document.getElementById('login-id').value = id;
-          document.getElementById('login-pass').value = pass;
-        },
-        handleLogin(e) {
+        async handleLogin(e) {
           e.preventDefault();
-          const idVal = document.getElementById('login-id').value.trim().toLowerCase();
-          const passVal = document.getElementById('login-pass').value.trim();
-          const user = state.users.find(u => u.empId.toLowerCase() === idVal && u.password === passVal);
+          const idVal = document.getElementById('login-id').value.trim();
+          const passVal = document.getElementById('login-pass').value;
           const err = document.getElementById('login-err');
-          if (!user) {
-            err.textContent = 'Invalid Employee ID / Username or Password.';
-            err.classList.remove('hidden');
-            return;
-          }
           err.classList.add('hidden');
-          state.currentUserId = user.id;
-          state.activeTab = user.role === 'admin' ? 'admin' : 'calendar';
-          saveState();
-          showToast(`Welcome, ${user.name}!`);
-          render();
+          try { await AppStorage.signIn(idVal, passVal); }
+          catch (error) { err.textContent = error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' ? 'Invalid Employee ID or password.' : (error.message || 'Sign-in failed.'); err.classList.remove('hidden'); }
         },
-        logout() {
-          state.currentUserId = null;
-          saveState();
-          render();
-        },
+        async logout() { await AppStorage.signOut(); },
 
         // Navigation & Theme
         setTab(tab) { state.activeTab = tab; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
@@ -2028,56 +2013,74 @@
         // Account Management (Admin)
         openAccountModal(uid = null) {
           if (!isAdmin()) return;
+          if (uid === ADMIN_UID) { showToast('The administrator account cannot be edited from Staff Accounts.', 'info'); return; }
           const u = uid ? getUser(uid) : null;
-          document.getElementById('acc-modal-title').textContent = u ? 'Edit Staff Account' : 'Create New Account';
+          document.getElementById('acc-modal-title').textContent = u ? 'Edit Staff Account' : 'Create New Staff Account';
           document.getElementById('acc-id').value = u ? u.id : 'NEW';
           document.getElementById('acc-name').value = u ? u.name : '';
-          document.getElementById('acc-empid').value = u ? u.empId : `FS-${101 + state.users.length}`;
-          document.getElementById('acc-pass').value = u ? u.password : '1234';
+          const empInput = document.getElementById('acc-empid');
+          empInput.value = u ? u.empId : `FS-${101 + state.users.length}`;
+          empInput.disabled = !!u;
+          const passInput = document.getElementById('acc-pass');
+          passInput.value = '';
+          passInput.required = !u;
+          passInput.disabled = !!u;
+          passInput.placeholder = u ? 'Password is managed by the account holder' : 'At least 6 characters';
           document.getElementById('acc-rest').value = u ? u.restDay : 0;
-          document.getElementById('acc-role').value = u ? u.role : 'operator';
+          document.getElementById('acc-role').value = 'operator';
+          document.getElementById('acc-role').disabled = true;
           const shSel = document.getElementById('acc-shift');
           shSel.innerHTML = state.shifts.map(s => `<option value="${s.id}" ${u && u.shiftId === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
           document.getElementById('acc-shift-wrap').classList.toggle('hidden', !hasMultipleShifts());
           this.openModal('modal-account');
         },
-        handleSaveAccount(e) {
+        async handleSaveAccount(e) {
           e.preventDefault();
+          if (!isAdmin()) return;
           const id = document.getElementById('acc-id').value;
           const name = document.getElementById('acc-name').value.trim();
           const empId = document.getElementById('acc-empid').value.trim();
-          const password = document.getElementById('acc-pass').value.trim();
+          const password = document.getElementById('acc-pass').value;
           const restDay = Number(document.getElementById('acc-rest').value);
-          const role = document.getElementById('acc-role').value;
-          const shiftId = document.getElementById('acc-shift').value || state.shifts[0].id;
-
-          if (id === 'NEW') {
-            if (state.users.some(x => x.empId.toLowerCase() === empId.toLowerCase())) {
-              showToast('Employee ID already exists!', 'error');
-              return;
+          const shiftId = document.getElementById('acc-shift').value || state.shifts[0]?.id || 'sh1';
+          if (!name || !empId) return;
+          try {
+            if (id === 'NEW') {
+              if (state.users.some(x => x.empId.toLowerCase() === empId.toLowerCase())) { showToast('Employee ID already exists!', 'error'); return; }
+              if (password.length < 6) { showToast('Firebase passwords must contain at least 6 characters.', 'error'); return; }
+              const profile = { empId, name, role: 'operator', shiftId, restDay };
+              await AppStorage.createStaffAccount(profile, password);
+              addAudit('Created Account', `${name} (${empId})`);
+              showToast(`Account created for ${name}`);
+            } else {
+              const u = getUser(id);
+              const profile = { empId: u.empId, name, role: 'operator', shiftId, restDay };
+              await AppStorage.updateProfile(id, profile);
+              addAudit('Updated Account', `${name} (${empId})`);
+              showToast(`Updated ${name}`);
             }
-            state.users.push({ id: 'u' + Date.now(), empId, name, role, password, shiftId, restDay });
-            addAudit('Created Account', `${name} (${empId})`);
-            showToast(`Account created for ${name}`);
-          } else {
-            const u = getUser(id);
-            u.name = name; u.empId = empId; u.password = password; u.restDay = restDay; u.role = role; u.shiftId = shiftId;
-            addAudit('Updated Account', `${name} (${empId})`);
-            showToast(`Updated ${name}`);
+            saveState();
+            this.closeModal('modal-account');
+            render();
+          } catch (error) {
+            console.error(error);
+            const msg = error.code === 'auth/email-already-in-use' ? 'This Employee ID already has a Firebase login.' : (error.message || 'Could not save staff account.');
+            showToast(msg, 'error');
           }
-          saveState();
-          this.closeModal('modal-account');
-          render();
         },
         confirmDeleteAccount(uid) {
           if (!isAdmin() || uid === state.currentUserId) return;
           const u = getUser(uid);
-          this.openConfirm('Delete Account?', `Permanently delete ${u.name} (${u.empId})? Their past leave records will remain unless purged.`, () => {
-            state.users = state.users.filter(x => x.id !== uid);
-            addAudit('Deleted Account', `${u.name} (${u.empId})`);
-            saveState();
-            showToast(`${u.name} deleted`, 'info');
-            render();
+          const deactivate = u.active !== false;
+          this.openConfirm(deactivate ? 'Deactivate Staff Account?' : 'Reactivate Staff Account?',
+            `${deactivate ? 'Block' : 'Restore'} sign-in access for ${u.name} (${u.empId})? Their previous leave records will remain.`, async () => {
+            try {
+              await AppStorage.updateProfile(uid, { ...u, active: !deactivate });
+              addAudit(deactivate ? 'Deactivated Account' : 'Reactivated Account', `${u.name} (${u.empId})`);
+              saveState();
+              showToast(`${u.name} ${deactivate ? 'deactivated' : 'reactivated'}`, 'info');
+              render();
+            } catch (error) { showToast('Could not update account: ' + error.message, 'error'); }
           });
         },
 
@@ -2207,6 +2210,7 @@
 
       // Boot
       render();
+      AppStorage.startAuthListener();
     })();
   </script>
 </body>
